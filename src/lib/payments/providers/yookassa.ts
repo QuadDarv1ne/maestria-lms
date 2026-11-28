@@ -46,6 +46,7 @@ const METHOD_TYPE: Record<PaymentMethod, string> = {
   YANDEX_PAY: "yoo_money", // Yandex Pay is served via the YooMoney wallet
   OZON_CARD: "bank_card",  // not native — fall back to card
   WALLET: "yoo_money",
+  BANK_TRANSFER: "bank_card", // never reaches YooKassa — handled locally
 };
 
 /** Map YooKassa status → our internal status string. */

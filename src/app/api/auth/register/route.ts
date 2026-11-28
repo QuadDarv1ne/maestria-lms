@@ -17,9 +17,9 @@ import { createHash, randomBytes } from "node:crypto";
 export const runtime = "nodejs";
 
 const registerSchema = z.object({
-  email: z.string().email("Введите корректный email"),
+  email: z.string({ error: "Укажите email" }).email("Введите корректный email"),
   password: passwordStrengthSchema,
-  name: z.string().min(2, "Имя должно быть не менее 2 символов").max(50, "Имя слишком длинное"),
+  name: z.string({ error: "Укажите имя" }).min(2, "Имя должно быть не менее 2 символов").max(50, "Имя слишком длинное"),
 });
 
 const checkRateLimit = rateLimit("register", RATE_LIMITS.register);

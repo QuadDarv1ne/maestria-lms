@@ -14,16 +14,16 @@ export const runtime = "nodejs";
 const checkRateLimit = rateLimit("twoFactor", RATE_LIMITS.twoFactor);
 
 const enable2FASchema = z.object({
-  password: z.string().min(1, "Введите текущий пароль"),
+  password: z.string({ error: "Введите текущий пароль" }).min(1, "Введите текущий пароль"),
 });
 
 const verify2FASchema = z.object({
-  code: z.string().length(6, "Код должен содержать 6 цифр"),
+  code: z.string({ error: "Код должен содержать 6 цифр" }).length(6, "Код должен содержать 6 цифр"),
 });
 
 const disable2FASchema = z.object({
-  password: z.string().min(1, "Введите текущий пароль"),
-  code: z.string().length(6, "Код должен содержать 6 цифр"),
+  password: z.string({ error: "Введите текущий пароль" }).min(1, "Введите текущий пароль"),
+  code: z.string({ error: "Код должен содержать 6 цифр" }).length(6, "Код должен содержать 6 цифр"),
 });
 
 function generateSecret(): string {

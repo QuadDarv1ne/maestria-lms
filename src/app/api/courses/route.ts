@@ -111,9 +111,10 @@ export async function GET(request: NextRequest) {
       const categoryRecord = await db.category.findUnique({
         where: { slug: category },
       });
-      if (categoryRecord) {
-        where.categoryId = categoryRecord.id;
-      }
+      // If the category does not exist, no course can match it. Force an empty
+      // result instead of silently dropping the filter (which returned every
+      // course and looked like the filter was ignored).
+      where.categoryId = categoryRecord ? categoryRecord.id : "__no_such_category__";
     }
 
     if (level) {

@@ -58,20 +58,20 @@ describe("Promo Code System", () => {
     it("should reject empty code", async () => {
       const result = await validatePromoCode("", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toBe("Promo code is required");
+      expect(result.error).toBe("Введите промокод");
     });
 
     it("should reject for free courses (price <= 0)", async () => {
       const result = await validatePromoCode("SAVE10", 0, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("free courses");
+      expect(result.error).toContain("бесплатным курсам");
     });
 
     it("should reject non-existent code", async () => {
       mockPromoCodeFindUnique.mockResolvedValue(null);
       const result = await validatePromoCode("NONEXIST", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toBe("Promo code not found");
+      expect(result.error).toBe("Промокод не найден");
     });
 
     it("should reject inactive code", async () => {
@@ -93,7 +93,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("INACTIVE", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("no longer active");
+      expect(result.error).toContain("больше не действует");
     });
 
     it("should reject expired code", async () => {
@@ -115,7 +115,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("EXPIRED", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("expired");
+      expect(result.error).toContain("истёк");
     });
 
     it("should reject when usage limit reached", async () => {
@@ -137,7 +137,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("LIMIT10", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("usage limit reached");
+      expect(result.error).toContain("лимит использований");
     });
 
     it("should reject when user already used the code", async () => {
@@ -159,7 +159,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("USED1", 1000, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("already used");
+      expect(result.error).toContain("уже использовали");
     });
 
     it("should reject when minimum amount not met", async () => {
@@ -181,7 +181,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("MIN500", 300, "user-1", "course-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("Minimum order amount");
+      expect(result.error).toContain("Минимальная сумма заказа");
     });
 
     it("should reject when course does not match", async () => {
@@ -203,7 +203,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("COURSE1", 1000, "user-1", "course-B");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("not valid for this course");
+      expect(result.error).toContain("не действует для этого курса");
     });
 
     it("should reject a course-restricted code when courseId is missing", async () => {
@@ -225,7 +225,7 @@ describe("Promo Code System", () => {
       });
       const result = await validatePromoCode("COURSE1", 1000, "user-1");
       expect(result.valid).toBe(false);
-      expect(result.error).toContain("not valid for this course");
+      expect(result.error).toContain("не действует для этого курса");
     });
 
     it("should accept a course-restricted code for the matching course", async () => {

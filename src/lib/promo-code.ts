@@ -44,11 +44,11 @@ export async function validatePromoCode(
   const normalizedCode = code.trim().toUpperCase();
 
   if (!normalizedCode) {
-    return { valid: false, error: "Promo code is required" };
+    return { valid: false, error: "Введите промокод" };
   }
 
   if (originalPrice <= 0) {
-    return { valid: false, error: "Promo code cannot be applied to free courses" };
+    return { valid: false, error: "Промокод нельзя применить к бесплатным курсам" };
   }
 
   const promoCode = await db.promoCode.findUnique({
@@ -56,26 +56,26 @@ export async function validatePromoCode(
   });
 
   if (!promoCode) {
-    return { valid: false, error: "Promo code not found" };
+    return { valid: false, error: "Промокод не найден" };
   }
 
   // Check if active
   if (!promoCode.isActive) {
-    return { valid: false, error: "Promo code is no longer active" };
+    return { valid: false, error: "Промокод больше не действует" };
   }
 
   // Check validity period
   const now = new Date();
   if (now < promoCode.validFrom) {
-    return { valid: false, error: "Promo code is not yet valid" };
+    return { valid: false, error: "Промокод ещё не активен" };
   }
   if (promoCode.validUntil && now > promoCode.validUntil) {
-    return { valid: false, error: "Promo code has expired" };
+    return { valid: false, error: "Срок действия промокода истёк" };
   }
 
   // Check total usage limit
   if (promoCode.maxUses > 0 && promoCode.usedCount >= promoCode.maxUses) {
-    return { valid: false, error: "Promo code usage limit reached" };
+    return { valid: false, error: "Достигнут лимит использований промокода" };
   }
 
   // Check per-user usage limit
@@ -83,7 +83,7 @@ export async function validatePromoCode(
     const usedBy: string[] = promoCode.usedBy ? safeParseJsonArray(promoCode.usedBy) : [];
     const userUsageCount = usedBy.filter((id) => id === userId).length;
     if (userUsageCount >= promoCode.maxUsesPerUser) {
-      return { valid: false, error: "You have already used this promo code" };
+      return { valid: false, error: "Вы уже использовали этот промокод" };
     }
   }
 
@@ -91,13 +91,13 @@ export async function validatePromoCode(
   if (promoCode.minAmount > 0 && originalPrice < promoCode.minAmount) {
     return {
       valid: false,
-      error: `Minimum order amount for this promo code is ${promoCode.minAmount}`,
+      error: `Минимальная сумма заказа для этого промокода — ${promoCode.minAmount}`,
     };
   }
 
   // Check course restriction
   if (promoCode.courseId && promoCode.courseId !== courseId) {
-    return { valid: false, error: "Promo code is not valid for this course" };
+    return { valid: false, error: "Промокод не действует для этого курса" };
   }
 
   // Calculate discount

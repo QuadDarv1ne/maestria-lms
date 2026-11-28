@@ -145,8 +145,9 @@ describe("resolveProviderAndMethod", () => {
 describe("getAvailablePaymentOptions", () => {
   it("exposes a test-mode option when nothing is configured", () => {
     const options = getAvailablePaymentOptions();
-    expect(options).toHaveLength(1);
+    expect(options).toHaveLength(2);
     expect(options[0]).toMatchObject({ provider: "YOOKASSA", method: "CARD", testMode: true });
+    expect(options[1]).toMatchObject({ provider: "YOOKASSA", method: "BANK_TRANSFER" });
   });
 
   it("de-duplicates methods across configured providers", () => {
@@ -168,8 +169,11 @@ describe("getAvailablePaymentOptions", () => {
     mockEnv.tinkoffPassword = "password";
 
     const options = getAvailablePaymentOptions();
-    expect(options.every((o) => o.provider === "TINKOFF")).toBe(true);
+    // TINKOFF methods + always-present BANK_TRANSFER from YOOKASSA
+    const providers = options.map((o) => o.provider);
+    expect(providers.every((p) => p === "TINKOFF" || p === "YOOKASSA")).toBe(true);
     expect(options.some((o) => o.method === "YOOMONEY")).toBe(false);
+    expect(options.some((o) => o.method === "BANK_TRANSFER")).toBe(true);
   });
 });
 

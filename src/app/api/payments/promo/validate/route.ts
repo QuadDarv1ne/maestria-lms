@@ -9,8 +9,8 @@ import { z } from "zod";
 export const runtime = "nodejs";
 
 const validateSchema = z.object({
-  code: z.string().min(1, "Promo code is required"),
-  courseId: z.string().min(1, "Course ID is required"),
+  code: z.string({ error: "Введите промокод" }).min(1, "Введите промокод"),
+  courseId: z.string({ error: "Не указан курс" }).min(1, "Не указан курс"),
 });
 
 const checkRateLimit = rateLimit("default", RATE_LIMITS.default);

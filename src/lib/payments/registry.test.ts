@@ -27,7 +27,7 @@ const state = vi.hoisted(() => {
 
 vi.mock("./providers/yookassa", () => ({
   YooKassaProvider: state.makeProviderClass("YOOKASSA", [
-    "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY",
+    "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY", "BANK_TRANSFER",
   ]),
 }));
 vi.mock("./providers/tinkoff", () => ({
@@ -138,22 +138,26 @@ describe("pickProviderForMethod", () => {
 });
 
 describe("getAvailablePaymentOptions", () => {
-  it("ничего не настроено → один тестовый вариант CARD", () => {
+  it("ничего не настроено → тестовый CARD + BANK_TRANSFER", () => {
     const options = getAvailablePaymentOptions();
-    expect(options).toHaveLength(1);
+    expect(options).toHaveLength(2);
     expect(options[0]).toMatchObject({
       provider: "YOOKASSA",
       method: "CARD",
       testMode: true,
     });
     expect(options[0].label).toContain("тестовый режим");
+    expect(options[1]).toMatchObject({
+      provider: "YOOKASSA",
+      method: "BANK_TRANSFER",
+    });
   });
 
   it("настроенный провайдер отдаёт все свои методы", () => {
     state.configured.add("YOOKASSA");
     const options = getAvailablePaymentOptions();
     expect(options.map((o) => o.method)).toEqual([
-      "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY",
+      "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY", "BANK_TRANSFER",
     ]);
     expect(options.every((o) => o.provider === "YOOKASSA")).toBe(true);
     expect(options.every((o) => !o.testMode)).toBe(true);
@@ -177,6 +181,7 @@ describe("getAvailablePaymentOptions", () => {
       "TINKOFF:TPAY",
       "TINKOFF:SBERPAY",
       "OZON:OZON_CARD",
+      "YOOKASSA:BANK_TRANSFER",
     ]);
   });
 });

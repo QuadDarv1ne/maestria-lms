@@ -6,12 +6,19 @@ import { t } from "@/lib/i18n";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CourseImage } from "@/components/CourseImage";
-import { levelColors, levelLabels } from "@/lib/constants";
+import { levelLabels } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import { Clock, BookOpen, Star, TrendingUp, Percent } from "lucide-react";
 
 const NEW_COURSE_DAYS = 30;
 const NEW_COURSE_CUTOFF = Date.now() - NEW_COURSE_DAYS * 24 * 60 * 60 * 1000;
+
+// Solid badge colors for readable text over cover images
+const levelSolidColors: Record<string, string> = {
+  beginner: "bg-blue-600 text-white",
+  intermediate: "bg-amber-600 text-white",
+  advanced: "bg-red-600 text-white",
+};
 
 interface CourseCardCourse {
   id: string;
@@ -90,33 +97,33 @@ export const CourseCard = React.memo(function CourseCard({ course, onClick }: Co
               {course.category.icon}
             </span>
           ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+          <div className="absolute inset-0 bg-linear-to-t from-black/65 via-black/15 to-transparent" />
+          <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
             {course.price === 0 && (
-              <Badge className="bg-green-500 text-white border-0 shadow-sm">
+              <Badge className="bg-green-600 text-white border-0 shadow-md">
                 {t("catalog.free", locale)}
               </Badge>
             )}
             {course.isFeatured && course.price > 0 && (
-              <Badge className="bg-amber-500 text-white border-0 shadow-sm">
+              <Badge className="bg-amber-600 text-white border-0 shadow-md">
                 <TrendingUp className="w-3 h-3 mr-1" />
                 {t("catalog.hit", locale)}
               </Badge>
             )}
             {isNew && (
-              <Badge className="bg-blue-600 text-white border-0 shadow-sm">
+              <Badge className="bg-blue-600 text-white border-0 shadow-md">
                 {t("catalog.new", locale)}
               </Badge>
             )}
             {discount > 0 && (
-              <Badge className="bg-red-500 text-white border-0 shadow-sm">
+              <Badge className="bg-red-600 text-white border-0 shadow-md">
                 <Percent className="w-3 h-3 mr-1" />
                 -{discount}%
               </Badge>
             )}
           </div>
           <Badge
-            className={`absolute top-3 right-3 ${levelColors[course.level] || "bg-gray-100 text-gray-700"} shadow-sm`}
+            className={`absolute top-3 right-3 z-10 border-0 shadow-md ${levelSolidColors[course.level] || "bg-gray-700 text-white"}`}
           >
             {t(levelLabels[course.level] || course.level, locale)}
           </Badge>

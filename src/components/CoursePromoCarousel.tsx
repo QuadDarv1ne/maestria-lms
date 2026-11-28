@@ -37,20 +37,20 @@ function PromoCard({ course, locale }: { course: PromoCourseData; locale: Locale
         <div className="relative h-44 overflow-hidden">
           <CourseImage src={course.image} alt={title} className="object-cover transition-all duration-500 group-hover:scale-110" loading="lazy" />
           {/* Image overlay gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
 
           {/* Top Badges */}
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            <Badge className={`${course.tagColor} text-[10px] font-semibold px-2 py-0.5 border-0`}>
+          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
+            <Badge className={`${course.tagColor} text-[10px] font-semibold px-2 py-0.5 border-0 shadow-md`}>
               {tag}
             </Badge>
             {course.isNew && (
-              <Badge className="bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5 border-0">
+              <Badge className="bg-emerald-600 text-white text-[10px] font-semibold px-2 py-0.5 border-0 shadow-md">
                 {t("promo.new", locale)}
               </Badge>
             )}
             {course.isHot && (
-              <Badge className="bg-orange-500 text-white text-[10px] font-semibold px-2 py-0.5 border-0 flex items-center gap-0.5">
+              <Badge className="bg-orange-600 text-white text-[10px] font-semibold px-2 py-0.5 border-0 shadow-md flex items-center gap-0.5">
                 <Flame className="w-2.5 h-2.5" />
                 {t("promo.hit", locale)}
               </Badge>
@@ -58,7 +58,7 @@ function PromoCard({ course, locale }: { course: PromoCourseData; locale: Locale
           </div>
 
           {/* Level Badge */}
-          <Badge className={`absolute bottom-3 right-3 ${course.levelColor} text-[10px] font-semibold px-2 py-0.5 border-0`}>
+          <Badge className={`absolute bottom-3 right-3 z-10 ${course.levelColor} text-[10px] font-semibold px-2 py-0.5 border-0 shadow-md`}>
             {level}
           </Badge>
         </div>

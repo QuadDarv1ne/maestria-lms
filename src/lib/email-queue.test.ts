@@ -299,12 +299,12 @@ describe("failEmail", () => {
     expect(scored).toBeDefined();
     // Eligibility must land on the backoff horizon, not "now" — otherwise the
     // next dequeue would resend instantly and backoff would be meaningless.
-    expect(scored![1]).toBeGreaterThanOrEqual(expected - 500);
+    expect(scored?.[1]).toBeGreaterThanOrEqual(expected - 500);
     expect(state.zrange(QUEUE, 0, -1)).not.toContain(job.id);
 
     const stored = JSON.parse(state.strings.get(jobKey(job.id)) ?? "{}");
     expect(stored).toMatchObject({ retries: 1, error: "gateway timeout" });
-    expect(result.nextAttemptAt).toBe(new Date(scored![1]).toISOString());
+    expect(result.nextAttemptAt).toBe(new Date(scored?.[1] ?? 0).toISOString());
   });
 
   it("grows the backoff with each attempt", async () => {

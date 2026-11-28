@@ -9,15 +9,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Eye, User } from "lucide-react";
 
-const categoryColors: Record<string, string> = {
-  development: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-  testing: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800",
-  databases: "bg-green-500/10 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800",
-  ai: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-  "3d-modeling": "bg-pink-500/10 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-800",
-  security: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800",
-  devops: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800",
-  career: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
+// Solid, opaque variants for badges placed ON TOP of the cover image, where a
+// translucent tinted background is unreadable against a busy photo. White text
+// on a saturated fill keeps contrast regardless of the image behind it.
+const categorySolidColors: Record<string, string> = {
+  development: "bg-blue-600 text-white",
+  testing: "bg-purple-600 text-white",
+  databases: "bg-green-600 text-white",
+  ai: "bg-amber-600 text-white",
+  "3d-modeling": "bg-pink-600 text-white",
+  security: "bg-red-600 text-white",
+  devops: "bg-cyan-600 text-white",
+  career: "bg-indigo-600 text-white",
 };
 
 const categoryIcons: Record<string, string> = {
@@ -57,7 +60,7 @@ interface ArticleCardProps {
 export const ArticleCard = React.memo(function ArticleCard({ article, onClick }: ArticleCardProps) {
   const locale = useAppStore((s) => s.locale);
   const categoryLabel = t(`blog.category.${article.category}`, locale) || article.category;
-  const categoryColor = categoryColors[article.category] || "bg-gray-500/10 text-gray-700 border-gray-200";
+  const categoryColor = categorySolidColors[article.category] || "bg-gray-700 text-white";
   const categoryIcon = categoryIcons[article.category] || "📄";
 
   return (
@@ -85,16 +88,16 @@ export const ArticleCard = React.memo(function ArticleCard({ article, onClick }:
               <span className="text-6xl opacity-30">{categoryIcon}</span>
             </div>
           )}
-          <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/65 via-black/15 to-transparent" />
 
-          {/* Category Badge */}
-          <Badge className={`absolute top-3 left-3 border ${categoryColor}`}>
+          {/* Category Badge — solid fill so it stays legible on any cover photo */}
+          <Badge className={`absolute top-3 left-3 z-10 border-0 shadow-md ${categoryColor}`}>
             {categoryIcon} {categoryLabel}
           </Badge>
 
           {/* Featured Badge */}
           {article.isFeatured && (
-            <Badge className="absolute top-3 right-3 bg-amber-500 text-white border-0">
+            <Badge className="absolute top-3 right-3 z-10 bg-amber-600 text-white border-0 shadow-md">
               ⭐ {t("blog.featured", locale)}
             </Badge>
           )}

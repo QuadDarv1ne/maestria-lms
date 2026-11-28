@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Batch-fetch all enrollments and payments for all courses in parallel
-    const courseIds = courses.map((c: { id: string }) => c.id);
+    const courseIds = courses.map((c) => c.id);
     const [allEnrollments, allPayments] = await Promise.all([
       db.enrollment.findMany({
         where: { courseId: { in: courseIds } },
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
       paymentsByCourse.set(p.courseId, (paymentsByCourse.get(p.courseId) ?? 0) + Number(p.amount));
     }
 
-    const coursesWithEnrollments = courses.map((course: { id: string }) => ({
+    const coursesWithEnrollments = courses.map((course) => ({
       ...course,
       enrollments: enrollmentsByCourse.get(course.id) ?? [],
       totalRevenue: paymentsByCourse.get(course.id) ?? 0,
@@ -139,8 +139,7 @@ export async function GET(request: NextRequest) {
       take: 10,
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const coursesWithStats = coursesWithEnrollments.map((course: any) => {
+    const coursesWithStats = coursesWithEnrollments.map((course) => {
       const enrollments = course.enrollments;
       const activeEnrollments = enrollments.filter(
         (e: { status: string }) => e.status === "active"

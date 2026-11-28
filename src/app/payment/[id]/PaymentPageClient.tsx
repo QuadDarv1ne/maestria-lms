@@ -19,6 +19,8 @@ import {
   Loader2,
   ArrowLeft,
   QrCode,
+  FileText,
+  Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -48,6 +50,7 @@ function readPaymentData(raw: string | null): {
   qrCode?: string;
   provider?: string;
   providerPaymentId?: string;
+  billing?: Record<string, unknown>;
 } {
   if (!raw) return {};
   try {
@@ -55,6 +58,44 @@ function readPaymentData(raw: string | null): {
   } catch {
     return {};
   }
+}
+
+/** Billing details for manual contract payment (BANK_TRANSFER method). */
+interface BillingDetails {
+  payee: string;
+  account: string;
+  bik: string;
+  bank: string;
+  corrAccount: string;
+  inn: string;
+  kpp: string;
+  contract: string;
+  paymentPurpose: string;
+}
+
+/** Parse billing details from stored payment data or fall back to defaults. */
+function getBillingFromPayment(raw: string | null): BillingDetails | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw);
+    const b = data.billing;
+    if (b && typeof b === "object") {
+      return {
+        payee: b.payee ?? "Дуплей Максим Игоревич",
+        account: b.account ?? "40817810500019082167",
+        bik: b.bik ?? "044525974",
+        bank: b.bank ?? 'АО "ТБанк"',
+        corrAccount: b.corrAccount ?? "30101810145250000974",
+        inn: b.inn ?? "7710140679",
+        kpp: b.kpp ?? "771301001",
+        contract: b.contract ?? "5225664399",
+        paymentPurpose: b.paymentPurpose ?? "Перевод средств по договору №5225664399 Дуплей Максим Игоревич НДС не облагается",
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 /** Human-readable label per (provider, method) for display. */
@@ -68,6 +109,7 @@ function methodLabel(provider: string | null | undefined, method: string): strin
     TPAY: "T-Pay (Т-Банк)",
     YANDEX_PAY: "Yandex Pay",
     OZON_CARD: "Ozon Card",
+    BANK_TRANSFER: "Оплата по реквизитам (договор)",
     // Legacy values:
     YOOKASSA: "ЮKassa",
     TINKOFF: "Т-Банк",
@@ -79,6 +121,97 @@ function methodLabel(provider: string | null | undefined, method: string): strin
   if (method === "tinkoff") return "Т-Банк";
   if (method === "card") return "Банковская карта";
   return method;
+}
+
+/** Single line in the requisites table with a copy-to-clipboard button. */
+function BillingRow({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard unavailable — silently ignore
+    }
+  };
+  return (
+    <div className="flex items-start justify-between gap-2 py-1.5 border-b border-border/40 last:border-0">
+      <span className="text-sm text-muted-foreground shrink-0">{label}</span>
+      <div className="flex items-start gap-1.5 min-w-0">
+        <span className={`text-sm text-right break-all ${mono ? "font-mono" : "font-medium"}`}>{value}</span>
+        <button
+          type="button"
+          onClick={copy}
+          className="shrink-0 mt-0.5 p-0.5 rounded hover:bg-muted transition-colors"
+          aria-label={`Скопировать: ${label}`}
+          title={copied ? "Скопировано" : "Скопировать"}
+        >
+          {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Block with the bank requisites for the BANK_TRANSFER payment method. */
+function BankTransferDetails({ billing, amount, currency }: { billing: BillingDetails; amount: number; currency: string }) {
+  const [copiedAll, setCopiedAll] = useState(false);
+
+  const copyAll = async () => {
+    const text = [
+      `Получатель: ${billing.payee}`,
+      `Номер счёта: ${billing.account}`,
+      `БИК: ${billing.bik}`,
+      `Банк-получатель: ${billing.bank}`,
+      `Корр. счёт: ${billing.corrAccount}`,
+      `ИНН: ${billing.inn}`,
+      `КПП: ${billing.kpp}`,
+      `Номер договора: ${billing.contract}`,
+      `Сумма: ${amount} ${currency}`,
+      `Назначение платежа: ${billing.paymentPurpose}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+      <div className="flex items-center gap-2">
+        <FileText className="w-4 h-4 text-primary" />
+        <p className="text-sm font-medium">Реквизиты для оплаты по договору</p>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Переведите точную сумму по реквизитам ниже. После поступления средств доступ к курсу откроется в течение 1 рабочего дня.
+      </p>
+      <div className="rounded-md bg-background border p-3">
+        <div className="flex items-center justify-between py-1.5 border-b border-border/40">
+          <span className="text-sm text-muted-foreground">Сумма к оплате</span>
+          <span className="font-semibold text-base">
+            {amount} {currency}
+          </span>
+        </div>
+        <BillingRow label="Получатель" value={billing.payee} mono={false} />
+        <BillingRow label="Номер счёта" value={billing.account} />
+        <BillingRow label="БИК" value={billing.bik} />
+        <BillingRow label="Банк-получатель" value={billing.bank} mono={false} />
+        <BillingRow label="Корр. счёт" value={billing.corrAccount} />
+        <BillingRow label="ИНН" value={billing.inn} />
+        <BillingRow label="КПП" value={billing.kpp} />
+        <BillingRow label="Договор" value={billing.contract} />
+        <BillingRow label="Назначение" value={billing.paymentPurpose} mono={false} />
+      </div>
+      <Button type="button" variant="outline" className="w-full gap-2" onClick={copyAll}>
+        {copiedAll ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+        {copiedAll ? "Скопировано" : "Скопировать все реквизиты"}
+      </Button>
+    </div>
+  );
 }
 
 export function PaymentPageClient({ paymentId }: { paymentId: string }) {
@@ -265,6 +398,10 @@ export function PaymentPageClient({ paymentId }: { paymentId: string }) {
      payment.paymentMethod?.toUpperCase() === "WALLET")
     && !!qrPayload;
 
+  // Manual bank transfer: show requisites instead of a provider redirect.
+  const isBankTransfer = payment.paymentMethod?.toUpperCase() === "BANK_TRANSFER";
+  const billing = isBankTransfer ? getBillingFromPayment(payment.paymentData) : null;
+
   return (
     <div className="min-h-screen bg-linear-to-b from-background to-muted/30 flex items-center justify-center p-4">
       <Card className="w-full max-w-lg">
@@ -281,6 +418,10 @@ export function PaymentPageClient({ paymentId }: { paymentId: string }) {
             ) : isSbpQr ? (
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
                 <QrCode className="w-8 h-8 text-primary" />
+              </div>
+            ) : isBankTransfer ? (
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <FileText className="w-8 h-8 text-primary" />
               </div>
             ) : (
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
@@ -329,6 +470,11 @@ export function PaymentPageClient({ paymentId }: { paymentId: string }) {
 
           {payment.status === "pending" && (
             <div className="space-y-3">
+              {/* Manual bank transfer: show requisites */}
+              {isBankTransfer && billing && (
+                <BankTransferDetails billing={billing} amount={payment.amount} currency={payment.currency} />
+              )}
+
               {/* SBP QR code display */}
               {isSbpQr && qrPayload && (
                 <div className="flex flex-col items-center gap-3 p-4 border rounded-lg bg-white">
@@ -342,8 +488,8 @@ export function PaymentPageClient({ paymentId }: { paymentId: string }) {
                 </div>
               )}
 
-              {/* Universal init button — calls current provider */}
-              {!isSbpQr && (
+              {/* Universal init button — calls current provider (hidden for manual transfer) */}
+              {!isSbpQr && !isBankTransfer && (
                 <Button
                   className="w-full gap-2"
                   onClick={handleInitProvider}

@@ -20,7 +20,7 @@ export const runtime = "nodejs";
 const checkRateLimit = rateLimit("passwordChange", RATE_LIMITS.passwordChange);
 
 const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Введите текущий пароль"),
+  currentPassword: z.string({ error: "Введите текущий пароль" }).min(1, "Введите текущий пароль"),
   newPassword: passwordStrengthSchema,
 });
 

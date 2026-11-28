@@ -16,11 +16,11 @@ import { passwordResetEmail } from "@/lib/emails";
 export const runtime = "nodejs";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email("Введите корректный email"),
+  email: z.string({ error: "Укажите email" }).email("Введите корректный email"),
 });
 
 const resetPasswordSchema = z.object({
-  token: z.string().min(1, "Токен обязателен"),
+  token: z.string({ error: "Токен обязателен" }).min(1, "Токен обязателен"),
   password: passwordStrengthSchema,
 });
 

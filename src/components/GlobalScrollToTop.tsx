@@ -8,9 +8,11 @@ import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { cn } from "@/lib/utils";
 
 export function GlobalScrollToTop() {
-  const [visible, setVisible] = useState(() =>
-    typeof window !== "undefined" ? window.scrollY > 300 : false
-  );
+  // Стартуем с false на сервере и при первой гидрации клиента, чтобы
+  // className совпадал. Реальное значение позиции скролла выставляем в
+  // useEffect после монтирования — это устраняет hydration mismatch,
+  // когда браузер восстановил позицию скролла до 300px.
+  const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
   const progress = useScrollProgress();
   const locale = useAppStore((s) => s.locale);
@@ -18,6 +20,7 @@ export function GlobalScrollToTop() {
 
   useEffect(() => {
     const handleScroll = () => setVisible(window.scrollY > 300);
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);

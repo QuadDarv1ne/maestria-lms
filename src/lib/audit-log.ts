@@ -42,6 +42,7 @@ export const AUDIT_ACTIONS = {
   promoCodeDelete: "promo_code.delete",
   promoCodeDeactivate: "promo_code.deactivate",
   paymentRefund: "payment.refund",
+  paymentComplete: "payment.complete",
   submissionGrade: "submission.grade",
   settingsUpdate: "settings.update",
   featureFlagUpdate: "feature_flag.update",

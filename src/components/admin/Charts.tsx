@@ -19,6 +19,16 @@ function computeArcs(
   });
 }
 
+/**
+ * Returns a function that maps an index in [0, count-1] to a normalized
+ * position in [0, 1]. For a single point it centres it at 0.5 instead of
+ * dividing by zero.
+ */
+function positioner(count: number): (index: number) => number {
+  if (count <= 1) return () => 0.5;
+  return (index: number) => index / (count - 1);
+}
+
 export function LineChart({
   data,
   labels,
@@ -44,8 +54,16 @@ export function LineChart({
   const minVal = Math.min(...data, 0);
   const range = maxVal - minVal || 1;
 
+  // Guard: an empty series would produce NaN coordinates (division by length-1).
+  if (data.length === 0) {
+    return (
+      <svg role="img" aria-label="Line chart" viewBox={`0 0 ${width} ${height}`} className="w-full" preserveAspectRatio="none" style={{ height }} />
+    );
+  }
+
+  const xStep = positioner(data.length);
   const points = data.map((val, i) => ({
-    x: padding.left + (i / (data.length - 1)) * chartW,
+    x: padding.left + xStep(i) * chartW,
     y: padding.top + chartH - ((val - minVal) / range) * chartH,
   }));
 
@@ -72,7 +90,7 @@ export function LineChart({
         <circle key={i} cx={p.x} cy={p.y} r={2.5} fill={color} stroke="white" strokeWidth={1.5} />
       ))}
       {labels.map((label, i) => {
-        const x = padding.left + (i / (labels.length - 1)) * chartW;
+        const x = padding.left + positioner(labels.length)(i) * chartW;
         return (
           <text key={i} x={x} y={height - 3} textAnchor="middle" className="fill-muted-foreground" style={{ fontSize: 7 }}>
             {label}
@@ -101,6 +119,14 @@ export function BarChart({
   const chartW = width - padding.left - padding.right;
   const chartH = height - padding.top - padding.bottom;
   const maxVal = Math.max(...data, 1);
+
+  // Guard: an empty series would produce NaN widths (division by length).
+  if (data.length === 0) {
+    return (
+      <svg role="img" aria-label="Bar chart" viewBox={`0 0 ${width} ${height}`} className="w-full" preserveAspectRatio="none" style={{ height }} />
+    );
+  }
+
   const barWidth = (chartW / data.length) * 0.65;
   const gap = (chartW / data.length) * 0.35;
 
@@ -211,8 +237,15 @@ export function Sparkline({ data, color = "#4f46e5", width = 80, height = 32 }: 
   const range = maxVal - minVal || 1;
   const padding = 2;
 
+  if (data.length === 0) {
+    return (
+      <svg role="img" aria-label="Sparkline chart" width={width} height={height} className="shrink-0" />
+    );
+  }
+
+  const xStep = positioner(data.length);
   const points = data.map((val, i) => {
-    const x = padding + (i / (data.length - 1)) * (width - padding * 2);
+    const x = padding + xStep(i) * (width - padding * 2);
     const y = padding + (height - padding * 2) - ((val - minVal) / range) * (height - padding * 2);
     return `${x},${y}`;
   });

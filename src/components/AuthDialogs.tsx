@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, getSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import { log } from "@/lib/logger";
@@ -133,9 +133,11 @@ export function AuthDialogs() {
         }
       } else if (result?.ok) {
         // Session will be synced automatically by SessionSync in Providers via useSession()
-        toast.success(
-          `${t("auth.welcome", locale)}, ${loginForm.email || t("auth.user", locale)}!`
-        );
+        // Берём имя из сессии (ФИО пользователя), иначе — email из формы.
+        const session = await getSession();
+        const displayName =
+          session?.user?.name?.trim() || loginForm.email || t("auth.user", locale);
+        toast.success(t("auth.welcome", locale).replace("{{name}}", displayName));
         closeDialog();
       }
     } catch (e: unknown) {

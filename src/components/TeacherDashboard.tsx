@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 
 import { useEffect, useState, useCallback } from "react";
 import { useAppStore } from "@/lib/store";
-import { t } from "@/lib/i18n";
+import { t, tPlural } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -255,7 +255,7 @@ export function TeacherDashboard() {
               {t("teacher.myCourses", locale)}
             </CardTitle>
             <span className="text-sm text-muted-foreground">
-              {courses.length} {t("courseEditor.coursesCount", locale)}
+              {tPlural("courseEditor.coursesCount", courses.length, locale)}
             </span>
           </div>
         </CardHeader>

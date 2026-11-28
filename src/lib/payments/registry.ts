@@ -5,6 +5,7 @@
  */
 
 import type { IPaymentProvider, ProviderName, PaymentMethod } from "./types";
+import { env } from "@/lib/env";
 import { YooKassaProvider } from "./providers/yookassa";
 import { TinkoffProvider } from "./providers/tinkoff";
 import { OzonProvider } from "./providers/ozon";
@@ -62,11 +63,17 @@ export function pickProviderForMethod(
     SBERPAY: "SBER",
     TPAY: "TINKOFF",
     OZON_CARD: "OZON",
+    BANK_TRANSFER: "YOOKASSA", // manual transfer — default to YooKassa as provider
     // CARD / SBP / WALLET — served by any provider (default YooKassa)
   };
 
   const preferred = bindings[method] ?? "YOOKASSA";
   if (!configuredOnly) return preferred;
+
+  // BANK_TRANSFER is a manual contract payment — no gateway is ever called.
+  // Keep the placeholder provider stable regardless of which gateways happen
+  // to be configured, so payment records stay consistent across environments.
+  if (method === "BANK_TRANSFER") return preferred;
 
   // If preferred provider isn't configured, fall back to any configured one.
   if (getProvider(preferred).isConfigured()) return preferred;
@@ -114,8 +121,21 @@ export function getAvailablePaymentOptions(): Array<{
     }
   }
 
-  if (result.length === 0) {
+  // BANK_TRANSFER is always available — it's a manual contract payment that
+  // doesn't require any gateway configuration. The admin confirms the payment
+  // offline and the user clicks "I have paid" to move it out of "pending".
+  if (!result.some((r) => r.method === "BANK_TRANSFER")) {
     result.push({
+      provider: "YOOKASSA", // placeholder — no real gateway is involved
+      method: "BANK_TRANSFER",
+      label: methodLabel("BANK_TRANSFER"),
+    });
+  }
+
+  if (result.length === 1 && result[0].method === "BANK_TRANSFER") {
+    // No real gateway configured — add a test-mode option so the checkout dialog
+    // is still usable on a fresh clone (createCoursePayment then returns testMode).
+    result.unshift({
       provider: "YOOKASSA",
       method: "CARD",
       label: `${methodLabel("CARD")} (тестовый режим)`,
@@ -137,8 +157,41 @@ export function methodLabel(method: PaymentMethod): string {
     YANDEX_PAY: "Yandex Pay",
     OZON_CARD: "Ozon Card",
     WALLET: "Электронный кошелёк",
+    BANK_TRANSFER: "Оплата по реквизитам (договор)",
   };
   return labels[method] ?? method;
+}
+
+/**
+ * Billing details for the BANK_TRANSFER payment method.
+ * Loaded from env vars so they can be changed without a code deploy.
+ */
+export interface BillingDetails {
+  payee: string; // ФИО получателя
+  account: string; // Номер расчётного счёта
+  bik: string; // БИК
+  bank: string; // Банк-получатель
+  corrAccount: string; // Корр. счёт
+  inn: string; // ИНН
+  kpp: string; // КПП
+  contract: string; // Номер договора
+  paymentPurpose: string; // Назначение платежа
+}
+
+export function getBillingDetails(): BillingDetails {
+  return {
+    payee: env.billingPayee ?? "Дуплей Максим Игоревич",
+    account: env.billingAccount ?? "40817810500019082167",
+    bik: env.billingBik ?? "044525974",
+    bank: env.billingBank ?? 'АО "ТБанк"',
+    corrAccount: env.billingCorrAccount ?? "30101810145250000974",
+    inn: env.billingInn ?? "7710140679",
+    kpp: env.billingKpp ?? "771301001",
+    contract: env.billingContract ?? "5225664399",
+    paymentPurpose:
+      env.billingPaymentPurpose ??
+      "Перевод средств по договору №5225664399 Дуплей Максим Игоревич НДС не облагается",
+  };
 }
 
 /**

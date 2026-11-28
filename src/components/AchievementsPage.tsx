@@ -145,7 +145,9 @@ export function AchievementsPage() {
   const earnedCount = achievementResults.filter(
     (a) => a.status === "earned"
   ).length;
-  const overallProgress = Math.round((earnedCount / totalAchievements) * 100);
+  const overallProgress = totalAchievements > 0
+    ? Math.round((earnedCount / totalAchievements) * 100)
+    : 0;
 
   // Category stats
   const categories = useMemo(() => {

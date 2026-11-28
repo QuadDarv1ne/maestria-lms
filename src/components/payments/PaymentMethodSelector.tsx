@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { CreditCard, QrCode, Wallet, Landmark, Building2, Sparkles } from "lucide-react";
+import { CreditCard, QrCode, Wallet, Landmark, Building2, Sparkles, FileText } from "lucide-react";
 import { log } from "@/lib/logger";
 
 export interface PaymentOption {
@@ -34,6 +34,7 @@ const METHOD_META: Record<string, { icon: typeof CreditCard; description: string
   YANDEX_PAY: { icon: Sparkles, description: "Yandex Pay" },
   OZON_CARD: { icon: Building2, description: "Ozon Card — без комиссии для клиента" },
   WALLET: { icon: Wallet, description: "Электронный кошелёк" },
+  BANK_TRANSFER: { icon: FileText, description: "Оплата по реквизитам (договор)" },
 };
 
 export function PaymentMethodSelector({

@@ -26,13 +26,35 @@ export function AnimatedCounter({
   const hasStartedRef = useRef(false);
   const locale = useAppStore((s) => s.locale);
 
+  // Fallback: если IO не сработал за 2 с (rAF заблокирован / вкладка скрыта),
+  // стартуем по видимости документа.
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
+    const startOnVisible = () => {
+      if (!hasStartedRef.current && document.visibilityState === "visible") {
+        hasStartedRef.current = true;
+        setHasStarted(true);
+      }
+    };
+
+    // Fallback: старт через 2 сек, если IO не сработал
+    fallbackTimerRef.current = setTimeout(startOnVisible, 2000);
+
+    // Реагируем на появление вкладки
+    document.addEventListener("visibilitychange", startOnVisible);
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !hasStartedRef.current) {
+          // Отменяем fallback
+          if (fallbackTimerRef.current) {
+            clearTimeout(fallbackTimerRef.current);
+            fallbackTimerRef.current = undefined;
+          }
           hasStartedRef.current = true;
           setHasStarted(true);
         }
@@ -41,7 +63,11 @@ export function AnimatedCounter({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", startOnVisible);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,7 +92,15 @@ export function AnimatedCounter({
     };
 
     rafRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(rafRef.current);
+
+    // Fallback: если rAF не тикает (скрытая вкладка/приостановленный рендер),
+    // гарантируем финальное значение по таймеру.
+    const settle = setTimeout(() => setCount(end), duration + 500);
+
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      clearTimeout(settle);
+    };
   }, [hasStarted, end, duration]);
 
   const formatted = decimals > 0

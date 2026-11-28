@@ -24,12 +24,12 @@ import {
   type CreatePaymentInput,
   type PaymentStatus,
 } from "./types";
-import { getProvider, pickProviderForMethod, parseProviderName } from "./registry";
+import { getProvider, pickProviderForMethod, parseProviderName, getBillingDetails } from "./registry";
 import { buildCourseReceipt } from "./receipts";
 
 /** Validate method string from API input → typed PaymentMethod. */
 const METHOD_VALUES = new Set<PaymentMethod>([
-  "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY", "OZON_CARD", "WALLET",
+  "CARD", "SBP", "YOOMONEY", "SBERPAY", "TPAY", "YANDEX_PAY", "OZON_CARD", "WALLET", "BANK_TRANSFER",
 ]);
 
 export function parsePaymentMethod(value: string | null | undefined): PaymentMethod | null {
@@ -208,7 +208,34 @@ export async function createCoursePayment(opts: CreatePaymentOptions): Promise<C
   }
   const createdPaymentId = record.id;
 
-  // 6. Provider not configured? — return test mode so client can simulate.
+  // 6a. Manual bank transfer ("оплата по реквизитам"): no gateway is called.
+  //     Persist the billing details so the payment page can render them, and
+  //     leave the payment in "pending" until the admin confirms the transfer.
+  if (method === "BANK_TRANSFER") {
+    const billing = getBillingDetails();
+    await db.payment.update({
+      where: { id: createdPaymentId },
+      data: {
+        transactionId: `bank_${idempotenceKey}`,
+        paymentData: JSON.stringify({
+          idempotenceKey,
+          provider: providerName,
+          method,
+          billing,
+        }),
+      },
+    });
+    return {
+      id: createdPaymentId,
+      amount: finalAmount,
+      currency: course.currency || "RUB",
+      status: "pending",
+      paymentMethod: method,
+      provider: providerName,
+    };
+  }
+
+  // 6b. Provider not configured? — return test mode so client can simulate.
   if (!provider.isConfigured()) {
     log.warn("Provider not configured, returning testMode", { provider: providerName });
     return {
@@ -589,14 +616,16 @@ export async function syncPaymentWithProvider(paymentId: string): Promise<Paymen
     return { synced: false, status: "skipped", reason: `status_${payment.status}` };
   }
 
-  // Placeholders written at creation time (pending_<idempotenceKey>) and by
-  // the test-mode completion route (sim_<timestamp>) identify no provider
-  // object — asking the provider for them would just fail.
+  // Placeholders written at creation time (pending_<idempotenceKey>), by
+  // the test-mode completion route (sim_<timestamp>) and by manual bank
+  // transfer (bank_<idempotenceKey>) identify no provider object — asking
+  // the provider for them would just fail.
   const providerPaymentId = payment.transactionId;
   if (
     !providerPaymentId ||
     providerPaymentId.startsWith("pending_") ||
-    providerPaymentId.startsWith("sim_")
+    providerPaymentId.startsWith("sim_") ||
+    providerPaymentId.startsWith("bank_")
   ) {
     return { synced: false, status: "skipped", reason: "no_provider_payment_id" };
   }

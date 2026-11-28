@@ -161,8 +161,8 @@ export function HelpPage() {
     if (!hash) return;
     const exists = getFaqItems(locale).some((item) => item.id === hash);
     if (!exists) return;
-    setOpenItems((prev) => new Set(prev).add(hash));
     requestAnimationFrame(() => {
+      setOpenItems((prev) => new Set(prev).add(hash));
       document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     // Runs once per mount; locale is only used for the existence check.

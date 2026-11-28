@@ -1951,7 +1951,7 @@
   "auth.reqDigits": "Цифры",
   "auth.reqSymbols": "Символы",
   "auth.reqLowercase": "Строчная буква",
-"auth.passwordStrength": "Надёжность пароля:",
+  "auth.passwordStrength": "Надёжность пароля:",
   "auth.passwordFair": "Средняя",
   "auth.passwordGood": "Хорошая",
   "auth.passwordStrong": "Сильная",
@@ -2028,7 +2028,6 @@
   "meta.editorTitle": "Конструктор курсов — Maestria",
   "meta.editorDescription": "Создавайте и редактируйте интерактивные курсы на образовательной платформе Maestria.",
   "course.step.quizConfigError": "Ошибка конфигурации: вопросы не содержат вариантов ответа. Обратитесь к администратору.",
-
   "comments.title": "Обсуждение урока",
   "comments.placeholder": "Поделитесь мыслями или задайте вопрос...",
   "comments.loginHint": "Войдите в аккаунт, чтобы оставить комментарий.",
@@ -2048,7 +2047,6 @@
   "comments.errorLoad": "Не удалось загрузить комментарии",
   "comments.errorPost": "Не удалось отправить комментарий",
   "comments.errorEdit": "Не удалось сохранить изменения",
-
   "attachments.title": "Файлы урока",
   "attachments.upload": "Загрузить файл",
   "attachments.uploading": "Загрузка...",
@@ -2059,7 +2057,6 @@
   "attachments.empty": "К этому уроку файлы не прикреплены",
   "attachments.fileTooLarge": "Файл слишком большой (макс. 100 МБ)",
   "attachments.uploadError": "Не удалось загрузить файл",
-
   "emails.welcome.subject": "Добро пожаловать в {appName}!",
   "emails.welcome.title": "Добро пожаловать!",
   "emails.welcome.greeting": "Здравствуйте, {name}",
@@ -2071,7 +2068,6 @@
   "emails.welcome.textBody": "Благодарим вас за регистрацию на платформе {appName}.",
   "emails.welcome.textCta": "Перейти к обучению",
   "emails.welcome.textFooter": "Если вы не регистрировались, просто проигнорируйте это письмо.",
-
   "emails.verify.subject": "Подтверждение email — {appName}",
   "emails.verify.title": "Подтверждение email",
   "emails.verify.heading": "Подтвердите ваш email",
@@ -2083,7 +2079,6 @@
   "emails.verify.textBody": "Для подтверждения email перейдите по ссылке",
   "emails.verify.textExpiry": "Ссылка действительна 24 часа.",
   "emails.verify.defaultName": "пользователь",
-
   "emails.reset.subject": "Сброс пароля — {appName}",
   "emails.reset.title": "Сброс пароля",
   "emails.reset.heading": "Сброс пароля",
@@ -2096,7 +2091,6 @@
   "emails.reset.textCta": "Перейдите по ссылке для сброса",
   "emails.reset.textExpiry": "Ссылка действительна в течение 1 часа.",
   "emails.reset.textIgnore": "Если вы не запрашивали сброс пароля, проигнорируйте это письмо.",
-
   "emails.purchase.subject": "Доступ к курсу \"{courseName}\" открыт — {appName}",
   "emails.purchase.title": "Доступ к курсу открыт",
   "emails.purchase.heading": "Доступ к курсу открыт!",
@@ -2107,7 +2101,6 @@
   "emails.purchase.textGreeting": "Здравствуйте, {name}!",
   "emails.purchase.textBody": "Вам открыт доступ к курсу \"{courseName}\".",
   "emails.purchase.textCta": "Приступайте к обучению",
-
   "emails.certificate.subject": "Сертификат за курс \"{courseName}\" — {appName}",
   "emails.certificate.title": "Сертификат получен",
   "emails.certificate.heading": "Поздравляем с завершением курса!",
@@ -2120,7 +2113,6 @@
   "emails.certificate.textBody": "Вы успешно завершили курс \"{courseName}\".",
   "emails.certificate.textCta": "Ваш сертификат",
   "emails.certificate.textFooter": "Сертификат также доступен в вашем профиле.",
-
   "emails.review.subject": "Новая оценка за курс \"{courseName}\" — {appName}",
   "emails.review.title": "Новая оценка",
   "emails.review.heading": "Новая оценка",
@@ -2130,7 +2122,6 @@
   "emails.review.textGreeting": "Здравствуйте, {name}!",
   "emails.review.textBody": "Студент оставил новую оценку и отзыв по вашему курсу \"{courseName}\".",
   "emails.review.textCta": "Посмотреть отзыв",
-
   "emails.reminder.subject": "Продолжите обучение: \"{lessonTitle}\" — {appName}",
   "emails.reminder.title": "Продолжите обучение",
   "emails.reminder.heading": "Продолжите обучение",
@@ -2141,7 +2132,6 @@
   "emails.reminder.textGreeting": "Здравствуйте, {name}!",
   "emails.reminder.textBody": "На курсе \"{courseName}\" вас ждёт урок \"{lessonTitle}\".",
   "emails.reminder.textCta": "Продолжайте обучение",
-
   "emails.achievement.subject": "Достижение разблокировано: \"{achievementName}\" — {appName}",
   "emails.achievement.title": "Новое достижение!",
   "emails.achievement.heading": "Новое достижение разблокировано!",
@@ -2151,7 +2141,6 @@
   "emails.achievement.textGreeting": "Здравствуйте, {name}!",
   "emails.achievement.textBody": "Вы получили достижение \"{achievementName}\"!",
   "emails.achievement.textCta": "Посмотреть достижения",
-
   "emails.payment.subject": "Оплата курса \"{courseName}\" подтверждена — {appName}",
   "emails.payment.title": "Оплата подтверждена",
   "emails.payment.heading": "Оплата подтверждена",
@@ -2162,7 +2151,6 @@
   "emails.payment.textGreeting": "Здравствуйте, {name}!",
   "emails.payment.textBody": "Оплата курса \"{courseName}\" на сумму {amount} подтверждена.",
   "emails.payment.textCta": "Доступ к курсу открыт",
-
   "emails.enrollment.subject": "Новый студент: \"{courseName}\" — {appName}",
   "emails.enrollment.title": "Новый студент",
   "emails.enrollment.heading": "Новый студент записался!",
@@ -2172,7 +2160,6 @@
   "emails.enrollment.textGreeting": "Здравствуйте, {name}!",
   "emails.enrollment.textBody": "Студент \"{studentName}\" записался на ваш курс \"{courseName}\".",
   "emails.enrollment.textCta": "Посмотреть студентов",
-
   "emails.refund.subject": "Возврат средств: \"{courseName}\" — {appName}",
   "emails.refund.title": "Возврат средств",
   "emails.refund.heading": "Возврат средств оформлен",
@@ -2231,5 +2218,20 @@
   "adminAudit.actionFeatureFlag": "Переключение флага",
   "adminAudit.actionCacheClear": "Очистка кэша",
   "adminAudit.actionBackup": "Резервное копирование",
-  "adminAudit.actionAuditPurge": "Очистка журнала"
+  "adminAudit.actionAuditPurge": "Очистка журнала",
+  "adminPayments.title": "Платежи, ожидающие подтверждения",
+  "adminPayments.subtitle": "Ручное подтверждение банковских переводов по реквизитам",
+  "adminPayments.empty": "Нет платежей, ожидающих подтверждения",
+  "adminPayments.confirm": "Подтвердить",
+  "adminPayments.confirmed": "Платёж подтверждён",
+  "adminPayments.error": "Не удалось подтвердить платёж",
+  "adminPayments.method": "Метод",
+  "adminPayments.user": "Пользователь",
+  "adminPayments.course": "Курс",
+  "adminPayments.amount": "Сумма",
+  "adminPayments.date": "Дата",
+  "adminPayments.confirmTitle": "Подтвердить платёж?",
+  "adminPayments.confirmDesc": "Курс будет открыт пользователю. Отменить действие нельзя.",
+  "adminPayments.cancel": "Отмена",
+  "adminPayments.loading": "Загрузка..."
 }

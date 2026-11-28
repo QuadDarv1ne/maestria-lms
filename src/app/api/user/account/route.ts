@@ -14,7 +14,7 @@ const checkRateLimit = rateLimit("accountDelete", RATE_LIMITS.accountDelete);
 
 const deleteAccountSchema = z.object({
   /** Current password — proof the requester owns the account. */
-  password: z.string().min(1, "Пароль обязателен"),
+  password: z.string({ error: "Пароль обязателен" }).min(1, "Пароль обязателен"),
   /** Explicit confirmation; guards against a stray request wiping an account. */
   confirm: z.literal("DELETE", {
     error: 'Для подтверждения введите "DELETE"',

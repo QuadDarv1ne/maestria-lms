@@ -163,6 +163,26 @@ describe("GET /api/courses", () => {
     expect(mockDb.course.findMany).not.toHaveBeenCalled();
   });
 
+  it("applies the category filter to the resolved category id", async () => {
+    mockDb.category.findUnique.mockResolvedValue({ id: "cat-1", slug: "it" });
+
+    await GET(coursesRequest("?category=it"));
+
+    expect(mockDb.category.findUnique).toHaveBeenCalledWith({ where: { slug: "it" } });
+    const args = mockDb.course.findMany.mock.calls[0][0];
+    expect(args.where.categoryId).toBe("cat-1");
+  });
+
+  it("returns no courses when the category slug does not exist", async () => {
+    // Default mock: category.findUnique resolves null (unknown slug).
+    await GET(coursesRequest("?category=ghost"));
+
+    const args = mockDb.course.findMany.mock.calls[0][0];
+    // Must force an impossible id rather than dropping the filter (which
+    // would silently return every course).
+    expect(args.where.categoryId).toBe("__no_such_category__");
+  });
+
   it("routes unexpected database failures through handleApiError", async () => {
     mockDb.course.findMany.mockRejectedValue(new Error("db down"));
 

@@ -176,6 +176,35 @@ export const env = {
     return cached("mkbSecretKey", () => process.env.MKB_SECRET_KEY);
   },
 
+  // ─── Bank Transfer (manual contract payment) ───
+  get billingPayee(): string | undefined {
+    return cached("billingPayee", () => process.env.BILLING_PAYEE);
+  },
+  get billingAccount(): string | undefined {
+    return cached("billingAccount", () => process.env.BILLING_ACCOUNT);
+  },
+  get billingBik(): string | undefined {
+    return cached("billingBik", () => process.env.BILLING_BIK);
+  },
+  get billingBank(): string | undefined {
+    return cached("billingBank", () => process.env.BILLING_BANK);
+  },
+  get billingCorrAccount(): string | undefined {
+    return cached("billingCorrAccount", () => process.env.BILLING_CORR_ACCOUNT);
+  },
+  get billingInn(): string | undefined {
+    return cached("billingInn", () => process.env.BILLING_INN);
+  },
+  get billingKpp(): string | undefined {
+    return cached("billingKpp", () => process.env.BILLING_KPP);
+  },
+  get billingContract(): string | undefined {
+    return cached("billingContract", () => process.env.BILLING_CONTRACT);
+  },
+  get billingPaymentPurpose(): string | undefined {
+    return cached("billingPaymentPurpose", () => process.env.BILLING_PAYMENT_PURPOSE);
+  },
+
   get seedAdminPassword(): string | undefined {
     return cached("seedAdminPassword", () => process.env.SEED_ADMIN_PASSWORD);
   },

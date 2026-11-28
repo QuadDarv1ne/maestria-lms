@@ -31,7 +31,8 @@ export type PaymentMethod =
   | "TPAY"
   | "YANDEX_PAY"
   | "OZON_CARD"
-  | "WALLET";
+  | "WALLET"
+  | "BANK_TRANSFER"; // ручная оплата по реквизитам (bank transfer / contract payment)
 
 /** Internal Payment.status — kept compatible with existing string column. */
 export type PaymentStatus =

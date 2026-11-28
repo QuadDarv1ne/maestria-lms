@@ -36,7 +36,7 @@ type JwtCallback = (args: {
   user?: unknown;
 }) => Promise<Record<string, unknown>>;
 
-const jwtCallback = authOptions.callbacks!.jwt as unknown as JwtCallback;
+const jwtCallback = authOptions.callbacks?.jwt as unknown as JwtCallback;
 
 const USER_ID = "user-1";
 

@@ -1491,7 +1491,7 @@
   "courseEditor.freeLabel": "免费",
   "courseEditor.sortOrder": "排序",
   "courseEditor.programWithCount": "课程大纲（{count} 个模块）",
-  "courseEditor.coursesCount": "{count} 门课程",
+  "courseEditor.coursesCount": "{count, plural, other {# 门课程}}",
   "courseEditor.courseCover": "课程封面",
   "courseEditor.uploadCover": "上传封面",
   "courseEditor.uploading": "上传中...",
@@ -2028,7 +2028,6 @@
   "meta.editorTitle": "课程编辑器 — Maestria",
   "meta.editorDescription": "在 Maestria 教育平台上创建和编辑互动课程。",
   "course.step.quizConfigError": "配置错误：未定义测验选项。请联系管理员。",
-
   "comments.title": "课程讨论",
   "comments.placeholder": "分享你的想法或提问...",
   "comments.loginHint": "登录后即可发表评论。",
@@ -2048,7 +2047,6 @@
   "comments.errorLoad": "加载评论失败",
   "comments.errorPost": "发表评论失败",
   "comments.errorEdit": "保存修改失败",
-
   "attachments.title": "課程文件",
   "attachments.upload": "上傳檔案",
   "attachments.uploading": "上傳中...",
@@ -2059,7 +2057,6 @@
   "attachments.empty": "此課程未附上文件",
   "attachments.fileTooLarge": "文件太大（最大 100 MB）",
   "attachments.uploadError": "上傳文件失敗",
-
   "emails.welcome.subject": "欢迎来到 {appName}！",
   "emails.welcome.title": "欢迎！",
   "emails.welcome.greeting": "您好，{name}",
@@ -2071,7 +2068,6 @@
   "emails.welcome.textBody": "感谢您在 {appName} 平台注册。",
   "emails.welcome.textCta": "开始学习",
   "emails.welcome.textFooter": "如果您没有注册，请忽略此邮件。",
-
   "emails.verify.subject": "邮箱验证 — {appName}",
   "emails.verify.title": "邮箱验证",
   "emails.verify.heading": "请验证您的邮箱",
@@ -2083,7 +2079,6 @@
   "emails.verify.textBody": "要确认您的邮箱，请访问链接",
   "emails.verify.textExpiry": "链接有效期为 24 小时。",
   "emails.verify.defaultName": "用户",
-
   "emails.reset.subject": "重置密码 — {appName}",
   "emails.reset.title": "重置密码",
   "emails.reset.heading": "重置密码",
@@ -2096,7 +2091,6 @@
   "emails.reset.textCta": "通过链接重置",
   "emails.reset.textExpiry": "链接有效期为 1 小时。",
   "emails.reset.textIgnore": "如果您未请求重置密码，请忽略此邮件。",
-
   "emails.purchase.subject": "课程「{courseName}」访问权限已开通 — {appName}",
   "emails.purchase.title": "已开通课程访问权限",
   "emails.purchase.heading": "课程访问权限已开通！",
@@ -2107,7 +2101,6 @@
   "emails.purchase.textGreeting": "您好，{name}！",
   "emails.purchase.textBody": "课程「{courseName}」的访问权限已为您开通。",
   "emails.purchase.textCta": "开始学习",
-
   "emails.certificate.subject": "课程「{courseName}」证书 — {appName}",
   "emails.certificate.title": "已获得证书",
   "emails.certificate.heading": "恭喜您完成课程！",
@@ -2120,7 +2113,6 @@
   "emails.certificate.textBody": "您已成功完成课程「{courseName}」。",
   "emails.certificate.textCta": "您的证书",
   "emails.certificate.textFooter": "证书也可以在您的个人资料中查看。",
-
   "emails.review.subject": "课程「{courseName}」收到新评价 — {appName}",
   "emails.review.title": "新评价",
   "emails.review.heading": "新评价",
@@ -2130,7 +2122,6 @@
   "emails.review.textGreeting": "您好，{name}！",
   "emails.review.textBody": "一名学生为您的课程「{courseName}」留下了新的评价。",
   "emails.review.textCta": "查看评价",
-
   "emails.reminder.subject": "继续学习：「{lessonTitle}」 — {appName}",
   "emails.reminder.title": "继续学习",
   "emails.reminder.heading": "继续学习",
@@ -2141,7 +2132,6 @@
   "emails.reminder.textGreeting": "您好，{name}！",
   "emails.reminder.textBody": "课程「{courseName}」中有讲座「{lessonTitle}」等着您。",
   "emails.reminder.textCta": "继续学习",
-
   "emails.achievement.subject": "解锁成就：「{achievementName}」 — {appName}",
   "emails.achievement.title": "新成就！",
   "emails.achievement.heading": "已解锁新成就！",
@@ -2151,7 +2141,6 @@
   "emails.achievement.textGreeting": "您好，{name}！",
   "emails.achievement.textBody": "您获得了成就「{achievementName}」！",
   "emails.achievement.textCta": "查看成就",
-
   "emails.payment.subject": "课程「{courseName}」支付已确认 — {appName}",
   "emails.payment.title": "支付已确认",
   "emails.payment.heading": "支付已确认",
@@ -2162,7 +2151,6 @@
   "emails.payment.textGreeting": "您好，{name}！",
   "emails.payment.textBody": "课程「{courseName}」金额为 {amount} 的支付已确认。",
   "emails.payment.textCta": "课程访问权限已开通",
-
   "emails.enrollment.subject": "新学生：「{courseName}」 — {appName}",
   "emails.enrollment.title": "新学生",
   "emails.enrollment.heading": "有新学生报名了！",
@@ -2172,7 +2160,6 @@
   "emails.enrollment.textGreeting": "您好，{name}！",
   "emails.enrollment.textBody": "学生「{studentName}」报名了您的课程「{courseName}」。",
   "emails.enrollment.textCta": "查看学生",
-
   "emails.refund.subject": "退款处理：「{courseName}」 — {appName}",
   "emails.refund.title": "退款处理",
   "emails.refund.heading": "退款已处理",
@@ -2231,5 +2218,20 @@
   "adminAudit.actionFeatureFlag": "切换功能开关",
   "adminAudit.actionCacheClear": "清空缓存",
   "adminAudit.actionBackup": "创建备份",
-  "adminAudit.actionAuditPurge": "清空操作日志"
+  "adminAudit.actionAuditPurge": "清空操作日志",
+  "adminPayments.title": "等待确认的付款",
+  "adminPayments.subtitle": "手动确认银行转账",
+  "adminPayments.empty": "没有等待确认的付款",
+  "adminPayments.confirm": "确认",
+  "adminPayments.confirmed": "付款已确认",
+  "adminPayments.error": "确认付款失败",
+  "adminPayments.method": "方式",
+  "adminPayments.user": "用户",
+  "adminPayments.course": "课程",
+  "adminPayments.amount": "金额",
+  "adminPayments.date": "日期",
+  "adminPayments.confirmTitle": "确认付款？",
+  "adminPayments.confirmDesc": "将为用户开放课程。此操作无法撤销。",
+  "adminPayments.cancel": "取消",
+  "adminPayments.loading": "加载中..."
 }
