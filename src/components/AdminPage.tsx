@@ -64,7 +64,9 @@ export function AdminPage() {
   useEffect(() => {
     if (!sessionReady) return;
     if (user?.role !== "admin") {
-      toast.error(t("adminPage.roleUpdateError", locale));
+      // Раньше сюда шло adminPage.roleUpdateError («Ошибка обновления роли») —
+      // сообщение из совсем другого контекста, путающее пользователя.
+      toast.error(t("admin.accessDenied", locale));
       router.replace("/");
     }
   }, [sessionReady, user?.role, locale, router]);

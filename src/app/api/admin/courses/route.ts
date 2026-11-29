@@ -189,10 +189,18 @@ export async function POST(request: NextRequest) {
 
     // Ищем категорию по slug если передан slug, а не id
     let categoryConnect = categoryId || undefined;
-    if (categoryId && !categoryId.startsWith("cl")) {
-      // Это slug, а не id — найдём категорию
-      const cat = await db.category.findUnique({ where: { slug: categoryId } });
-      if (cat) categoryConnect = cat.id;
+    if (categoryId) {
+      const uuidLike =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          categoryId
+        );
+      if (uuidLike) {
+        categoryConnect = categoryId;
+      } else {
+        // Это slug, а не id — найдём категорию
+        const cat = await db.category.findUnique({ where: { slug: categoryId } });
+        if (cat) categoryConnect = cat.id;
+      }
     }
 
     // Создаём курс с модулями и уроками
@@ -396,9 +404,17 @@ export async function PUT(request: NextRequest) {
 
     // Ищем категорию по slug если передан slug, а не id
     let categoryConnect = categoryId || undefined;
-    if (categoryId && !categoryId.startsWith("cl")) {
-      const cat = await db.category.findUnique({ where: { slug: categoryId } });
-      if (cat) categoryConnect = cat.id;
+    if (categoryId) {
+      const uuidLike =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          categoryId
+        );
+      if (uuidLike) {
+        categoryConnect = categoryId;
+      } else {
+        const cat = await db.category.findUnique({ where: { slug: categoryId } });
+        if (cat) categoryConnect = cat.id;
+      }
     }
 
     // Обновляем курс

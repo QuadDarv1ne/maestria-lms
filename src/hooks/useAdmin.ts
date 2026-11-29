@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAppStore } from "@/lib/store";
 
 export type UserRole = "admin" | "teacher" | "student";
 
@@ -45,6 +46,7 @@ export interface AdminStats {
 }
 
 export function useAdminCourses() {
+  const user = useAppStore((s) => s.user);
   return useQuery<{ courses: AdminCourse[] }>({
     queryKey: ["admin", "courses"],
     queryFn: async ({ signal }) => {
@@ -55,11 +57,15 @@ export function useAdminCourses() {
       }
       return res.json();
     },
+    // Не дёргать защищённый API, пока роль не подтверждена (иначе анонимные
+    // визиты на /admin генерируют лишние 403 в сети и консоли).
+    enabled: user?.role === "admin",
     staleTime: 30_000,
   });
 }
 
 export function useAdminUsers() {
+  const user = useAppStore((s) => s.user);
   return useQuery<{ users: AdminUser[] }>({
     queryKey: ["admin", "users"],
     queryFn: async ({ signal }) => {
@@ -70,11 +76,13 @@ export function useAdminUsers() {
       }
       return res.json();
     },
+    enabled: user?.role === "admin",
     staleTime: 30_000,
   });
 }
 
 export function useAdminStats() {
+  const user = useAppStore((s) => s.user);
   return useQuery<AdminStats>({
     queryKey: ["admin", "stats"],
     queryFn: async ({ signal }) => {
@@ -85,6 +93,7 @@ export function useAdminStats() {
       }
       return res.json();
     },
+    enabled: user?.role === "admin",
     staleTime: 15_000,
   });
 }
@@ -188,6 +197,7 @@ export interface StudentStats {
 }
 
 export function useStudentStats(userId: string) {
+  const currentUser = useAppStore((s) => s.user);
   return useQuery<StudentStats>({
     queryKey: ["admin", "student-stats", userId],
     queryFn: async ({ signal }) => {
@@ -198,7 +208,7 @@ export function useStudentStats(userId: string) {
       }
       return res.json();
     },
-    enabled: !!userId,
+    enabled: !!userId && currentUser?.role === "admin",
     staleTime: 10_000,
   });
 }
