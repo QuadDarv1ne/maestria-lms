@@ -40,6 +40,20 @@ export function detectContentFormat(raw: string | null | undefined): ContentForm
  * санитизация, разрешённые видео-iframe, ленивые изображения,
  * внешние ссылки в новой вкладке.
  */
+/**
+ * Persist lesson text without destroying markdown. HTML lessons are sanitized.
+ * Markdown and plain text are rendered without injecting HTML, so encoding
+ * `<` on save turns code samples into `&lt;`.
+ */
+export function sanitizeStoredLessonContent(raw: string | null | undefined): string | null {
+  const value = (raw ?? "").trim();
+  if (!value) return null;
+  if (detectContentFormat(value) === "html") {
+    return prepareLessonHtml(value);
+  }
+  return value;
+}
+
 export function prepareLessonHtml(raw: string | null | undefined): string {
   const value = (raw ?? "").trim();
   if (!value) return "";

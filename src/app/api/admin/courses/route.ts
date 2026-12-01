@@ -5,7 +5,8 @@ import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { handleApiError } from "@/lib/api-errors";
 import { parsePagination } from "@/lib/utils";
 import { createCourseSchema, type ModuleInput, validatePrices } from "@/lib/course-validation";
-import { sanitizeContent } from "@/lib/sanitize";
+import { sanitizeContent, sanitizeJsonStringList, sanitizeText } from "@/lib/sanitize";
+import { sanitizeStoredLessonContent } from "@/lib/lesson-content";
 import { cacheInvalidateByTag } from "@/lib/cache";
 import { log } from "@/lib/logger";
 import { AUDIT_ACTIONS, auditActorFromSession, recordAuditEvent } from "@/lib/audit-log";
@@ -215,7 +216,7 @@ export async function POST(request: NextRequest) {
         slug,
         image: image || null,
         description: sanitizeContent(description),
-        shortDesc: shortDesc ? sanitizeContent(shortDesc) : null,
+        shortDesc: shortDesc ? sanitizeText(shortDesc, 500) : null,
         price: parsedPrice,
         oldPrice: oldPrice ? Number(oldPrice) : null,
         level,
@@ -224,8 +225,8 @@ export async function POST(request: NextRequest) {
         isFeatured,
         hasCertificate,
         tags: tags || null,
-        requirements: requirements ? sanitizeContent(requirements) : null,
-        whatYouLearn: whatYouLearn ? sanitizeContent(whatYouLearn) : null,
+        requirements: sanitizeJsonStringList(requirements),
+        whatYouLearn: sanitizeJsonStringList(whatYouLearn),
         categoryId: categoryConnect || null,
         teacherId: userId,
         startDate: startDate ? new Date(startDate) : null,
@@ -243,7 +244,7 @@ export async function POST(request: NextRequest) {
               create: (mod.lessons || []).map((lesson, lIdx) => ({
                 title: lesson.title || `Урок ${lIdx + 1}`,
                 type: lesson.type || "text",
-                content: lesson.content ? sanitizeContent(lesson.content) : null,
+                content: sanitizeStoredLessonContent(lesson.content),
                 videoUrl: lesson.videoUrl || null,
                 duration: Number(lesson.duration) || 0,
                 sortOrder: lesson.sortOrder || lIdx + 1,
@@ -426,7 +427,7 @@ export async function PUT(request: NextRequest) {
         slug,
         ...(image !== undefined ? { image: image || null } : {}),
         description: sanitizeContent(description),
-        shortDesc: shortDesc ? sanitizeContent(shortDesc) : null,
+        shortDesc: shortDesc ? sanitizeText(shortDesc, 500) : null,
         price: parsedPrice,
         oldPrice: oldPrice ? Number(oldPrice) : null,
         level,
@@ -435,8 +436,8 @@ export async function PUT(request: NextRequest) {
         isFeatured,
         hasCertificate,
         tags: tags || null,
-        requirements: requirements ? sanitizeContent(requirements) : null,
-        whatYouLearn: whatYouLearn ? sanitizeContent(whatYouLearn) : null,
+        requirements: sanitizeJsonStringList(requirements),
+        whatYouLearn: sanitizeJsonStringList(whatYouLearn),
         // PUT: keep the category when the field is omitted; only an
         // explicitly provided value (or empty string) changes it.
         ...(categoryId !== undefined ? { categoryId: categoryConnect || null } : {}),
@@ -546,7 +547,7 @@ export async function PUT(request: NextRequest) {
                   data: {
                     title: lesson.title || `Урок ${lIdx + 1}`,
                     type: lesson.type || "text",
-                    content: lesson.content ? sanitizeContent(lesson.content) : null,
+                    content: sanitizeStoredLessonContent(lesson.content),
                     videoUrl: lesson.videoUrl || null,
                     duration: Number(lesson.duration) || 0,
                     sortOrder: lesson.sortOrder ?? lIdx + 1,
@@ -594,7 +595,7 @@ export async function PUT(request: NextRequest) {
                     moduleId: existingId,
                     title: lesson.title || `Урок ${lIdx + 1}`,
                     type: lesson.type || "text",
-                    content: lesson.content ? sanitizeContent(lesson.content) : null,
+                    content: sanitizeStoredLessonContent(lesson.content),
                     videoUrl: lesson.videoUrl || null,
                     duration: Number(lesson.duration) || 0,
                     sortOrder: lesson.sortOrder ?? lIdx + 1,
@@ -641,7 +642,7 @@ export async function PUT(request: NextRequest) {
                     moduleId: newModule.id,
                     title: lesson.title || `Урок ${lIdx + 1}`,
                     type: lesson.type || "text",
-                    content: lesson.content ? sanitizeContent(lesson.content) : null,
+                    content: sanitizeStoredLessonContent(lesson.content),
                     videoUrl: lesson.videoUrl || null,
                     duration: Number(lesson.duration) || 0,
                     sortOrder: lesson.sortOrder ?? lIdx + 1,

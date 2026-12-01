@@ -13,10 +13,28 @@ import {
   estimateReadingMinutes,
   htmlToPlainText,
   prepareLessonHtml,
+  sanitizeStoredLessonContent,
 } from "./lesson-content";
 
 beforeEach(() => {
   mocks.sanitizeContent.mockClear();
+});
+
+describe("sanitizeStoredLessonContent", () => {
+  it("keeps a markdown comparison operator intact", () => {
+    const raw = "# Условие\n\n```js\nif (a < b) {}\n```";
+    expect(sanitizeStoredLessonContent(raw)).toBe(raw);
+    expect(mocks.sanitizeContent).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes an html lesson", () => {
+    expect(sanitizeStoredLessonContent("<p>Hi</p>")).toBe("SANITIZED:<p>Hi</p>");
+    expect(mocks.sanitizeContent).toHaveBeenCalled();
+  });
+
+  it("returns null for blank content", () => {
+    expect(sanitizeStoredLessonContent("  ")).toBeNull();
+  });
 });
 
 describe("detectContentFormat", () => {

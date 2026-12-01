@@ -126,6 +126,32 @@ export function sanitizeContent(
  * Sanitize plain text input — strip all HTML tags and dangerous content.
  * Use for user names, titles, short descriptions, search queries, etc.
  */
+/**
+ * Course requirements and outcomes are stored as a JSON array of plain strings
+ * and rendered as text. The HTML sanitizer encodes `<` as `&lt;`, so a line
+ * like "a < b" is shown with the entity instead of the character.
+ */
+export function sanitizeJsonStringList(raw: string | null | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
+  let items: string[];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      items = parsed.filter((item): item is string => typeof item === "string");
+    } else if (typeof parsed === "string") {
+      items = [parsed];
+    } else {
+      items = [];
+    }
+  } catch {
+    items = [raw];
+  }
+  const clean = items
+    .map((item) => sanitizeText(item, 2000))
+    .filter((item) => item.length > 0);
+  return clean.length > 0 ? JSON.stringify(clean) : null;
+}
+
 export function sanitizeText(input: string, maxLength = 500): string {
   if (!input) return "";
   // Strip all HTML tags and their content for script, style, iframe, object, embed

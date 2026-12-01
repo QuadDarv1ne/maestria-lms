@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   sanitizeContent,
+  sanitizeJsonStringList,
   sanitizeText,
   sanitizeSlug,
   sanitizeEmail,
@@ -8,6 +9,18 @@ import {
   sanitizeUrl,
   sanitizeObject,
 } from "@/lib/sanitize";
+
+describe("sanitizeJsonStringList", () => {
+  it("keeps a comparison operator and strips tags", () => {
+    const stored = sanitizeJsonStringList(JSON.stringify(["a < b", "Learn <b>Python</b>", "<img src=x onerror=alert(1)>"]));
+    expect(stored).toBe(JSON.stringify(["a < b", "Learn Python"]));
+  });
+
+  it("returns null for an empty list", () => {
+    expect(sanitizeJsonStringList("[]")).toBeNull();
+    expect(sanitizeJsonStringList("   ")).toBeNull();
+  });
+});
 
 describe("sanitizeContent", () => {
   describe("XSS prevention", () => {
