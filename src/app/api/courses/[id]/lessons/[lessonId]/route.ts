@@ -12,6 +12,7 @@ import { dispatchEmail } from "@/lib/email-dispatch";
 import { certificateEmail } from "@/lib/emails";
 import { validateParams, idOrSlugSchema, uuidSchema } from "@/lib/request-validation";
 import { publicAssignmentOptions } from "@/lib/assignment-options";
+import { isMultipleChoiceAnswer } from "@/lib/assignment-grading";
 import { computeLessonScore } from "@/lib/lesson-score";
 
 export const runtime = "nodejs";
@@ -74,6 +75,7 @@ export async function GET(
             type: true,
             points: true,
             options: true,
+            correctAnswer: true,
             maxAttempts: true,
             timeLimit: true,
           },
@@ -171,9 +173,12 @@ export async function GET(
     // `options` carries the answer key for matching/ordering/drag_drop (the
     // course editor writes the correct pairs, sequence and groups there), so
     // the stored payload must be projected before it reaches the browser.
-    const assignments = lesson.assignments.map((assignment) => ({
+    const assignments = lesson.assignments.map(({ correctAnswer, ...assignment }) => ({
       ...assignment,
       options: publicAssignmentOptions(assignment.type, assignment.options),
+      // The key itself stays on the server. The flag only tells the quiz
+      // whether more than one option can be right.
+      multiple: assignment.type === "quiz" && isMultipleChoiceAnswer(correctAnswer),
     }));
 
     return NextResponse.json({

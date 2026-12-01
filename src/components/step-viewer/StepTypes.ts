@@ -34,6 +34,8 @@ export interface AssignmentData {
    * `lib/assignment-options.ts`) — the stored payload contains the answer key.
    */
   options: string | null;
+  /** Quiz only. True when more than one option is correct. The key is not sent. */
+  multiple?: boolean;
   points: number;
   maxAttempts?: number;
   timeLimit?: number | null;

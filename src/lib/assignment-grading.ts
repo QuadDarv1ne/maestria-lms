@@ -22,6 +22,21 @@ function clampScore(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+/**
+ * True when the stored key is a list of more than one correct option.
+ * A single number, a one-element list, and anything unreadable stay single-choice
+ * so the lesson page does not have to receive the answer itself.
+ */
+export function isMultipleChoiceAnswer(correctAnswer: string | null | undefined): boolean {
+  if (!correctAnswer) return false;
+  try {
+    const parsed = JSON.parse(correctAnswer);
+    return Array.isArray(parsed) && parsed.length > 1;
+  } catch {
+    return false;
+  }
+}
+
 // quiz: correctAnswer is either a number (single choice) or an array of ids (multiple choice)
 function gradeQuiz(answer: unknown, correctAnswer: string | null): GradingResult {
   if (!correctAnswer) return NOT_GRADED;

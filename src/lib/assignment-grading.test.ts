@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gradeAssignment } from "./assignment-grading";
+import { gradeAssignment, isMultipleChoiceAnswer } from "./assignment-grading";
 
 describe("gradeAssignment", () => {
   describe("quiz (single choice)", () => {
@@ -155,5 +155,18 @@ describe("gradeAssignment", () => {
       expect(gradeAssignment("matching", [{ left: "a", right: "1" }], correct))
         .toEqual({ status: "graded", score: 50 });
     });
+  });
+});
+
+describe("isMultipleChoiceAnswer", () => {
+  it("is true only for a list of several correct options", () => {
+    expect(isMultipleChoiceAnswer(JSON.stringify([0, 2]))).toBe(true);
+  });
+
+  it("stays false for a single option, a number, and unreadable keys", () => {
+    expect(isMultipleChoiceAnswer(JSON.stringify([1]))).toBe(false);
+    expect(isMultipleChoiceAnswer("2")).toBe(false);
+    expect(isMultipleChoiceAnswer(null)).toBe(false);
+    expect(isMultipleChoiceAnswer("{")).toBe(false);
   });
 });

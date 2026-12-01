@@ -33,7 +33,7 @@ function outcomeFrom(result: unknown): { outcome: AnswerOutcome; score: number |
 }
 
 export function StepQuiz({ step, locale, submittingAssignment, onSubmitAssignment }: StepComponentProps) {
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number[]>>({});
   const [results, setResults] = useState<Record<string, { outcome: AnswerOutcome; score: number | null }>>({});
 
   const quizScore = useMemo(() => {
@@ -50,15 +50,15 @@ export function StepQuiz({ step, locale, submittingAssignment, onSubmitAssignmen
     if (!step) return;
     const assignment = step.assignments.find((a) => a.id === assignmentId);
     if (!assignment) return;
-    const selectedIndex = selectedAnswers[assignmentId];
-    if (selectedIndex === undefined) {
+    const selected = selectedAnswers[assignmentId] ?? [];
+    if (selected.length === 0) {
       toast.error(t("course.step.selectAnswer", locale));
       return;
     }
     // An array keeps single- and multiple-choice gradable by the same server
     // code path: `gradeQuiz` unwraps the first element for a numeric key and
     // compares sets for an array key.
-    const result = await onSubmitAssignment(assignmentId, [selectedIndex]);
+    const result = await onSubmitAssignment(assignmentId, selected);
     if (!result) return;
 
     const { outcome, score } = outcomeFrom(result);
@@ -145,9 +145,19 @@ export function StepQuiz({ step, locale, submittingAssignment, onSubmitAssignmen
               <h4 className="font-semibold mb-2">{assignment.title}</h4>
               {assignment.description && <p className="text-sm text-muted-foreground mb-4">{assignment.description}</p>}
 
-              <div className="space-y-2">
+              <fieldset
+                className="space-y-2 border-0 p-0 m-0 min-w-0"
+                aria-describedby={assignment.multiple ? `quiz-hint-${assignment.id}` : undefined}
+              >
+                <legend className="sr-only">{assignment.title}</legend>
+                {assignment.multiple && (
+                  <p id={`quiz-hint-${assignment.id}`} className="text-sm text-muted-foreground">
+                    {t("course.step.selectAllThatApply", locale)}
+                  </p>
+                )}
                 {options.map((opt, optIdx) => {
-                  const isSelected = selectedAnswers[assignment.id] === optIdx;
+                  const chosen = selectedAnswers[assignment.id] ?? [];
+                  const isSelected = chosen.includes(optIdx);
                   // Only the chosen option is coloured: which one is right is
                   // not part of the payload any more, so marking others would
                   // be a guess presented as fact.
@@ -167,33 +177,43 @@ export function StepQuiz({ step, locale, submittingAssignment, onSubmitAssignmen
                   }
 
                   return (
-                    <label key={optIdx} className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all ${optionClass} ${isSubmitted ? "cursor-default" : "cursor-pointer"}`}>
+                    <label key={optIdx} className={`flex items-center gap-3 p-3 min-h-11 rounded-lg border-2 transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 has-[:focus-visible]:ring-offset-2 ${optionClass} ${isSubmitted ? "cursor-default" : "cursor-pointer"}`}>
                       <input
-                        type="radio"
+                        type={assignment.multiple ? "checkbox" : "radio"}
                         name={`quiz-${assignment.id}`}
                         className="sr-only"
                         checked={isSelected}
                         disabled={isSubmitted}
-                        onChange={() => setSelectedAnswers((prev) => ({ ...prev, [assignment.id]: optIdx }))}
+                        onChange={() => setSelectedAnswers((prev) => {
+                          const current = prev[assignment.id] ?? [];
+                          const next = assignment.multiple
+                            ? current.includes(optIdx)
+                              ? current.filter((index) => index !== optIdx)
+                              : [...current, optIdx]
+                            : [optIdx];
+                          return { ...prev, [assignment.id]: next };
+                        })}
                       />
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? isSubmitted ? isCorrect ? "border-green-500 bg-green-500" : result.outcome === "pending" ? "border-blue-500 bg-blue-500" : "border-red-500 bg-red-500" : "border-blue-500 bg-blue-500" : "border-gray-300 dark:border-gray-600"}`}>
-                        {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
+                      <div className={`w-6 h-6 ${assignment.multiple ? "rounded-sm" : "rounded-full"} border-2 flex items-center justify-center shrink-0 ${isSelected ? isSubmitted ? isCorrect ? "border-green-500 bg-green-500" : result.outcome === "pending" ? "border-blue-500 bg-blue-500" : "border-red-500 bg-red-500" : "border-blue-500 bg-blue-500" : "border-gray-300 dark:border-gray-600"}`}>
+                        {isSelected && (assignment.multiple
+                          ? <CheckCircle2 className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+                          : <div className="w-2 h-2 bg-white rounded-full" />)}
                       </div>
                       <span className="text-sm">{opt}</span>
                     </label>
                   );
                 })}
-              </div>
+              </fieldset>
 
               <div className="flex items-center gap-2 mt-4">
                 {!isSubmitted ? (
-                  <Button className="bg-orange-600 hover:bg-orange-700 text-white" onClick={() => handleSubmit(assignment.id)} disabled={selectedAnswers[assignment.id] === undefined || submittingAssignment}>
+                  <Button type="button" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={() => handleSubmit(assignment.id)} disabled={(selectedAnswers[assignment.id]?.length ?? 0) === 0 || submittingAssignment}>
                     <Send className="w-4 h-4 mr-2" />
                     {t("course.step.answer", locale)}
                   </Button>
                 ) : (
                   !isCorrect && result.outcome !== "pending" && (
-                    <Button variant="outline" onClick={() => handleReset(assignment.id)}>
+                    <Button type="button" variant="outline" onClick={() => handleReset(assignment.id)}>
                       <RotateCcw className="w-4 h-4 mr-2" />
                       {t("course.step.tryAgain", locale)}
                     </Button>

@@ -1014,6 +1014,7 @@
   "course.step.errorLoad": "加载步骤出错",
   "course.step.errorProgress": "更新进度出错",
   "course.step.selectAnswer": "请选择一个答案",
+  "course.step.selectAllThatApply": "可以选择多个选项",
   "course.step.lessonNotFound": "未找到课程",
   "course.step.module": "模块",
   "course.step.sidebarNav": "课程导航",

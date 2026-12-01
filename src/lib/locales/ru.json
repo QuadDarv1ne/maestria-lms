@@ -1013,6 +1013,7 @@
   "course.step.errorLoad": "Ошибка загрузки шага",
   "course.step.errorProgress": "Ошибка обновления прогресса",
   "course.step.selectAnswer": "Выберите вариант ответа",
+  "course.step.selectAllThatApply": "Можно выбрать несколько вариантов",
   "course.step.lessonNotFound": "Урок не найден",
   "course.step.module": "Модуль",
   "course.step.sidebarNav": "Навигация по курсу",
