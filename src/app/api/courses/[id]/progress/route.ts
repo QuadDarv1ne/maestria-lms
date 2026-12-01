@@ -317,9 +317,9 @@ export async function PATCH(
       update: {
         ...(completed !== undefined && { completed }),
         ...(score !== undefined && { score }),
-        ...(timeSpent !== undefined && {
-          timeSpent: { increment: timeSpent },
-        }),
+        // Same contract as the lesson route: the body is the lesson length
+        // in minutes, so a repeat save must replace it, not add it again.
+        ...(timeSpent ? { timeSpent } : {}),
         lastAccessed: new Date(),
       },
     });

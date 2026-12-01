@@ -147,23 +147,30 @@ export async function redeemPromoCode(
   userId: string,
 ): Promise<void> {
   try {
-    await db.$transaction(async (tx) => {
+    const redeemed = await db.$transaction(async (tx) => {
       const promoCode = await tx.promoCode.findUnique({
         where: { id: promoCodeId },
-        select: { usedBy: true, usedCount: true },
+        select: { usedBy: true, usedCount: true, maxUsesPerUser: true },
       });
 
       if (!promoCode) {
         log.warn("Promo code not found for redemption", { promoCodeId });
-        return;
+        return false;
       }
 
       const usedBy: string[] = promoCode.usedBy ? safeParseJsonArray(promoCode.usedBy) : [];
 
-      // Check if user already used this code (checked inside transaction)
-      if (usedBy.includes(userId)) {
-        log.info("Promo code already used by this user", { promoCodeId, userId });
-        return;
+      // usedBy stores one entry per redemption, so a code with maxUsesPerUser
+      // greater than 1 can be applied to several courses. Stopping at the
+      // first entry made every later purchase free of the usage counter.
+      // A limit of 0 means unlimited, matching validatePromoCode.
+      // The same payment is not redeemed twice: callers only invoke this
+      // after they win the pending → completed transition.
+      const perUserLimit = promoCode.maxUsesPerUser ?? 1;
+      const userUses = usedBy.filter((id) => id === userId).length;
+      if (perUserLimit > 0 && userUses >= perUserLimit) {
+        log.info("Promo code per-user limit already reached", { promoCodeId, userId });
+        return false;
       }
 
       usedBy.push(userId);
@@ -175,9 +182,12 @@ export async function redeemPromoCode(
           usedBy: JSON.stringify(usedBy),
         },
       });
+      return true;
     });
 
-    log.info("Promo code redeemed", { promoCodeId, userId });
+    if (redeemed) {
+      log.info("Promo code redeemed", { promoCodeId, userId });
+    }
   } catch (error: unknown) {
     log.error("Failed to redeem promo code", { promoCodeId, userId, error });
   }

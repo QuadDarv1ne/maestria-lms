@@ -299,7 +299,9 @@ export async function POST(
       update: {
         completed: completed ?? undefined,
         score: score ?? undefined,
-        timeSpent: timeSpent ? { increment: timeSpent } : undefined,
+        // Clients send the lesson length, not a delta. Incrementing added
+        // that length again on every quiz submit and on "mark complete".
+        ...(timeSpent ? { timeSpent } : {}),
         lastAccessed: new Date(),
       },
     });

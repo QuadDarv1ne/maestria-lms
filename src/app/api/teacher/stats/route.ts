@@ -95,11 +95,10 @@ export async function GET(request: NextRequest) {
       courseTitle: string;
     }> = [];
 
-    // Batch-fetch pending assignments (essays to review)
     // The status enum is draft/submitted/graded/failed — "pending" was never
-    // written by anything, so the "на проверке" counter always showed 0 and
-    // teachers had no signal that work was waiting for them.
-    const pendingAssignments = await db.assignmentSubmission.findMany({
+    // written by anything, so the counter always showed 0. count() is the
+    // full queue: a findMany({ take: 10 }) capped the badge at 10.
+    const pendingReviewCount = await db.assignmentSubmission.count({
       where: {
         assignment: {
           lesson: {
@@ -110,33 +109,6 @@ export async function GET(request: NextRequest) {
         },
         status: "submitted",
       },
-      include: {
-        assignment: {
-          select: {
-            title: true,
-            lesson: {
-              select: {
-                title: true,
-                module: {
-                  select: {
-                    course: {
-                      select: { title: true },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-        user: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 10,
     });
 
     const coursesWithStats = coursesWithEnrollments.map((course) => {
@@ -253,14 +225,14 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Also count enrollments this week
-    const weeklyEnrollments = await db.enrollment.count({
-      where: {
-        course: { teacherId },
-        enrolledAt: { gte: sevenDaysAgo },
-      },
-    });
-    weeklyActivity[6].enrollments = weeklyEnrollments; // today gets enrollments
+    // Bucket enrollments onto the day they happened. Assigning the weekly
+    // total to index 6 made every earlier day look empty and today look
+    // like the whole week.
+    for (const enrollment of allEnrollments) {
+      const dayKey = new Date(enrollment.enrolledAt).toISOString().split("T")[0];
+      const dayStats = weeklyActivity.find((d) => d.date === dayKey);
+      if (dayStats) dayStats.enrollments += 1;
+    }
 
     const avgCompletionRate =
       totalEnrollments > 0
@@ -288,7 +260,7 @@ export async function GET(request: NextRequest) {
         totalRevenue,
         recentStudents: recentStudentIds.size,
         publishedCourses: courses.filter((c) => c.isPublished).length,
-        pendingReviews: pendingAssignments.length,
+        pendingReviews: pendingReviewCount,
         lowProgressStudents: lowProgressStudents.slice(0, 10),
         weeklyActivity,
       },

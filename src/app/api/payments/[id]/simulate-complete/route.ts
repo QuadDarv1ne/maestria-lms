@@ -103,7 +103,8 @@ export async function POST(
 
     // Mirror completePayment(): the promo code is redeemed only when the
     // payment actually completes, so a canceled pending payment never burns
-    // the user's attempt. redeemPromoCode is idempotent per user.
+    // the user's attempt. A repeated call hits alreadyCompleted above and
+    // does not redeem again.
     if (payment.promoCodeId) {
       await redeemPromoCode(payment.promoCodeId, payment.userId).catch((err: unknown) =>
         log.error("Promo code redemption failed (simulated payment)", { paymentId: id, error: String(err) }),

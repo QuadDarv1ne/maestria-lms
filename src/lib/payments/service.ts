@@ -438,10 +438,11 @@ export async function completePayment(internalPaymentId: string, transactionId: 
     return { alreadyCompleted: false, payment };
   });
 
-  // Redeem the promo code only after the money has actually arrived. The call
-  // is idempotent (redeemPromoCode skips users already recorded in usedBy),
-  // so a repeated completion attempt cannot burn the attempt twice — and a
-  // canceled payment never reaches this point, which keeps the attempt intact.
+  // Redeem the promo code only after the money has actually arrived. Callers
+  // reach this only when they won the pending → completed update, so the same
+  // payment is not counted twice. redeemPromoCode still stops at
+  // maxUsesPerUser (one entry in usedBy per redemption). A canceled payment
+  // never reaches this point, which keeps the attempt intact.
   if (!result.alreadyCompleted && result.payment?.promoCodeId) {
     await redeemPromoCode(result.payment.promoCodeId, result.payment.userId).catch(
       (err: unknown) => {

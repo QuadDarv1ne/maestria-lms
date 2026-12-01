@@ -42,10 +42,10 @@ const timeUnits: Record<string, { h: string; m: string }> = {
   zh: { h: "小时", m: "分钟" },
 };
 
-function formatTime(seconds: number, locale: string): string {
+function formatTime(totalMinutes: number, locale: string): string {
   const units = timeUnits[locale] || timeUnits.en;
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (hours > 0) return `${hours}${units.h} ${minutes}${units.m}`;
   return `${minutes}${units.m}`;
 }

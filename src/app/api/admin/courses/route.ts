@@ -9,6 +9,7 @@ import { sanitizeContent } from "@/lib/sanitize";
 import { cacheInvalidateByTag } from "@/lib/cache";
 import { log } from "@/lib/logger";
 import { AUDIT_ACTIONS, auditActorFromSession, recordAuditEvent } from "@/lib/audit-log";
+import { resolveCategoryId } from "@/lib/category-ref";
 
 export const runtime = "nodejs";
 
@@ -187,20 +188,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Ищем категорию по slug если передан slug, а не id
-    let categoryConnect = categoryId || undefined;
+    // Slug or id. An unknown value used to be written into the foreign key
+    // and surfaced as a 500 from Prisma.
+    let categoryConnect: string | null | undefined = categoryId || undefined;
     if (categoryId) {
-      const uuidLike =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          categoryId
-        );
-      if (uuidLike) {
-        categoryConnect = categoryId;
-      } else {
-        // Это slug, а не id — найдём категорию
-        const cat = await db.category.findUnique({ where: { slug: categoryId } });
-        if (cat) categoryConnect = cat.id;
+      const resolved = await resolveCategoryId(categoryId);
+      if (!resolved) {
+        return NextResponse.json({ error: "Категория не найдена" }, { status: 400 });
       }
+      categoryConnect = resolved;
     }
 
     // Создаём курс с модулями и уроками
@@ -402,19 +398,13 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // Ищем категорию по slug если передан slug, а не id
-    let categoryConnect = categoryId || undefined;
+    let categoryConnect: string | null | undefined = categoryId || undefined;
     if (categoryId) {
-      const uuidLike =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          categoryId
-        );
-      if (uuidLike) {
-        categoryConnect = categoryId;
-      } else {
-        const cat = await db.category.findUnique({ where: { slug: categoryId } });
-        if (cat) categoryConnect = cat.id;
+      const resolved = await resolveCategoryId(categoryId);
+      if (!resolved) {
+        return NextResponse.json({ error: "Категория не найдена" }, { status: 400 });
       }
+      categoryConnect = resolved;
     }
 
     // Обновляем курс

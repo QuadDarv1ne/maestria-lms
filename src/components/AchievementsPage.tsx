@@ -204,15 +204,15 @@ export function AchievementsPage() {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="animate-pulse space-y-6">
-          <div className="h-40 bg-gray-200 rounded-xl" />
+          <div className="h-40 bg-muted rounded-xl" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-24 bg-gray-200 rounded-lg" />
+              <div key={i} className="h-24 bg-muted rounded-lg" />
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-44 bg-gray-200 rounded-lg" />
+              <div key={i} className="h-44 bg-muted rounded-lg" />
             ))}
           </div>
         </div>
@@ -240,7 +240,7 @@ export function AchievementsPage() {
       {/* Summary Card */}
       <Card className="border-0 shadow-sm mb-6 overflow-hidden">
         <div className="bg-gradient-to-r from-blue-700 via-violet-600 to-amber-500 p-[1px]">
-          <div className="bg-white rounded-lg">
+          <div className="bg-card text-card-foreground rounded-lg">
             <CardContent className="p-6">
               <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                 {/* Main stat */}
@@ -313,7 +313,7 @@ export function AchievementsPage() {
                   {categories.map((cat) => (
                     <div
                       key={cat.key}
-                      className="bg-gray-50 rounded-lg p-3 text-center min-w-[120px]"
+                      className="bg-muted rounded-lg p-3 text-center min-w-[120px]"
                     >
                       <cat.icon className={`w-5 h-5 mx-auto mb-1 ${cat.color}`} />
                       <p className="text-sm font-semibold">

@@ -31,9 +31,9 @@ import { AchievementsPage } from "@/components/AchievementsPage";
 import { StudentDashboard } from "@/components/StudentDashboard";
 
 // Use translation keys version:
-function formatTimeLocalized(seconds: number, tFn: typeof t, locale?: Locale): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
+function formatTimeLocalized(totalMinutes: number, tFn: typeof t, locale?: Locale): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   const hAbbrev = t("common.hoursAbbrev", locale);
   const mAbbrev = t("common.minutesAbbrev", locale);
   if (hours > 0) return `${hours}${hAbbrev} ${minutes}${mAbbrev}`;

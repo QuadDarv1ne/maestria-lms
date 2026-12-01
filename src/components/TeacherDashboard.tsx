@@ -20,7 +20,7 @@ import {
   Clock, RefreshCw, BarChart3, ExternalLink, AlertTriangle,
   FileText, Calendar,
 } from "lucide-react";
-import { getInitials } from "@/lib/utils";
+import { formatDate, getInitials } from "@/lib/utils";
 
 interface TeacherCourse {
   id: string;
@@ -433,6 +433,15 @@ export function TeacherDashboard() {
               {stats.weeklyActivity.map((day, idx) => {
                 const totalMinutes = day.timeSpent;
                 const height = Math.max(4, Math.min(100, (totalMinutes / 120) * 100));
+                const hours = Math.floor(totalMinutes / 60);
+                const minutes = totalMinutes % 60;
+                const hourLabel = t("common.hoursAbbrev", locale);
+                const minuteLabel = t("common.minutesAbbrev", locale);
+                const timeLabel = hours <= 0
+                  ? `${minutes}${minuteLabel}`
+                  : minutes <= 0
+                    ? `${hours}${hourLabel}`
+                    : `${hours}${hourLabel} ${minutes}${minuteLabel}`;
                 return (
                   <div key={idx} className="flex flex-col items-center flex-1 gap-1">
                     <div className="flex flex-col items-center gap-0.5 w-full">
@@ -442,14 +451,12 @@ export function TeacherDashboard() {
                       />
                       {totalMinutes > 0 && (
                         <span className="text-[10px] text-muted-foreground">
-                          {totalMinutes >= 60
-                            ? `${Math.round(totalMinutes / 60)}h`
-                            : `${totalMinutes}m`}
+                          {timeLabel}
                         </span>
                       )}
                     </div>
                     <span className="text-[10px] text-muted-foreground">
-                      {day.day}
+                      {formatDate(`${day.date}T12:00:00`, locale, { weekday: "short" })}
                     </span>
                   </div>
                 );

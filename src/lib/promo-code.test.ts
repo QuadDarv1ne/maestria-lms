@@ -356,7 +356,7 @@ describe("Promo Code System", () => {
 
       expect(mockTxFindUnique).toHaveBeenCalledWith({
         where: { id: "pc-1" },
-        select: { usedBy: true, usedCount: true },
+        select: { usedBy: true, usedCount: true, maxUsesPerUser: true },
       });
       expect(mockTxUpdate).toHaveBeenCalledWith({
         where: { id: "pc-1" },
@@ -379,7 +379,7 @@ describe("Promo Code System", () => {
 
       expect(mockTxFindUnique).toHaveBeenCalledWith({
         where: { id: "pc-2" },
-        select: { usedBy: true, usedCount: true },
+        select: { usedBy: true, usedCount: true, maxUsesPerUser: true },
       });
       expect(mockTxUpdate).toHaveBeenCalledWith({
         where: { id: "pc-2" },
@@ -398,11 +398,12 @@ describe("Promo Code System", () => {
       expect(mockTxUpdate).not.toHaveBeenCalled();
     });
 
-    it("should not increment if user already used the code", async () => {
+    it("should not increment if the user has reached maxUsesPerUser", async () => {
       mockTxFindUnique.mockResolvedValue({
         id: "pc-3",
         usedBy: JSON.stringify(["user-A"]),
         usedCount: 1,
+        maxUsesPerUser: 1,
       });
       mockTxUpdate.mockResolvedValue({});
 
@@ -410,9 +411,29 @@ describe("Promo Code System", () => {
 
       expect(mockTxFindUnique).toHaveBeenCalledWith({
         where: { id: "pc-3" },
-        select: { usedBy: true, usedCount: true },
+        select: { usedBy: true, usedCount: true, maxUsesPerUser: true },
       });
       expect(mockTxUpdate).not.toHaveBeenCalled();
+    });
+
+    it("should record another redemption when maxUsesPerUser allows it", async () => {
+      mockTxFindUnique.mockResolvedValue({
+        id: "pc-4",
+        usedBy: JSON.stringify(["user-A"]),
+        usedCount: 1,
+        maxUsesPerUser: 2,
+      });
+      mockTxUpdate.mockResolvedValue({});
+
+      await redeemPromoCode("pc-4", "user-A");
+
+      expect(mockTxUpdate).toHaveBeenCalledWith({
+        where: { id: "pc-4" },
+        data: {
+          usedCount: 2,
+          usedBy: JSON.stringify(["user-A", "user-A"]),
+        },
+      });
     });
   });
 
