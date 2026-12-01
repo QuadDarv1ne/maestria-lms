@@ -30,6 +30,27 @@ describe("createCourseSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("keeps the category reference and a local cover path", () => {
+    const result = createCourseSchema.safeParse({
+      ...baseCourse,
+      categoryId: "python",
+      image: "/uploads/courses/cover.png",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.categoryId).toBe("python");
+      expect(result.data.image).toBe("/uploads/courses/cover.png");
+    }
+  });
+
+  it("rejects a cover address that is not http(s) or a site path", () => {
+    const result = createCourseSchema.safeParse({
+      ...baseCourse,
+      image: "javascript:alert(1)",
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("rejects a description shorter than 10 characters", () => {
     const result = createCourseSchema.safeParse({ ...baseCourse, description: "short" });
     expect(result.success).toBe(false);

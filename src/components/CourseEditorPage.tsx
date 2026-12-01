@@ -239,7 +239,6 @@ export function CourseEditorPage() {
         const body: Record<string, unknown> = {
           title: form.title.trim(),
           slug: form.slug.trim() || slugify(form.title),
-          image: form.image || undefined,
           description: form.description.trim(),
           shortDesc: form.shortDesc.trim() || undefined,
           level: form.level,
@@ -256,7 +255,10 @@ export function CourseEditorPage() {
           ),
           isPublished: publish,
           isFeatured: form.isFeatured,
-          categorySlug: form.categorySlug,
+          // The API accepts a category id or slug in categoryId. The form
+          // stores the slug; sending it under another key dropped the category.
+          categoryId: form.categorySlug,
+          image: form.image.trim() || undefined,
           // New settings
           startDate: form.startDate || undefined,
           endDate: form.endDate || undefined,
@@ -281,7 +283,7 @@ export function CourseEditorPage() {
                   description: a.description.trim() || "",
                   type: a.type,
                   points: Number(a.points) || 10,
-                  maxAttempts: a.maxAttempts ? Number(a.maxAttempts) : null,
+                  maxAttempts: a.maxAttempts == null ? null : Number(a.maxAttempts),
                   timeLimit: a.timeLimit && a.timeLimit > 0 ? Number(a.timeLimit) : null,
                 };
                 if (a.type === "quiz" && a.quizOptions?.length) {
@@ -339,7 +341,7 @@ export function CourseEditorPage() {
   // ─── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <section className="bg-gradient-to-r from-blue-800 to-violet-700 text-white">
         <div className="container mx-auto px-4 py-6">

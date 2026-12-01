@@ -59,6 +59,21 @@ export const createCourseSchema = z.object({
   requirements: z.string().optional().nullable(),
   whatYouLearn: z.string().optional().nullable(),
   categoryId: z.string().optional().nullable(),
+  // Relative upload paths ("/uploads/...") and absolute http(s) URLs.
+  // javascript: and protocol-relative URLs are rejected.
+  image: z.string().max(2000).optional().nullable().refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith("/") && !val.startsWith("//")) return true;
+      try {
+        const url = new URL(val);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Некорректный адрес обложки" },
+  ),
   modules: z.array(moduleSchema).optional().default([]),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),

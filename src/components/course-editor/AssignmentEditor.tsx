@@ -305,10 +305,13 @@ export function AssignmentEditor({ assignment, locale, onUpdate, onRemove }: Ass
             <Label>{t("editor.assignment.max_attempts_label", locale)}</Label>
             <Input
               type="number"
-              min={1}
+              min={0}
               className="h-8 text-sm"
-              value={assignment.maxAttempts || 3}
-              onChange={(e) => onUpdate({ maxAttempts: Number(e.target.value) || 3 })}
+              value={assignment.maxAttempts ?? 0}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                onUpdate({ maxAttempts: Number.isFinite(n) && n >= 0 ? Math.trunc(n) : 0 });
+              }}
             />
           </div>
         </div>

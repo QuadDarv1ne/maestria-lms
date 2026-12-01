@@ -26,6 +26,14 @@ type AssignmentInput = {
   timeLimit?: string | number | null;
 };
 
+function attemptLimit(value: string | number | null | undefined): number | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return undefined;
+  // 0 means unlimited. A truthy check used to drop it, so the old limit stuck.
+  return Math.trunc(n);
+}
+
 const assignmentDataShape = (a: AssignmentInput) => ({
   title: a.title || "Задание",
   description: a.description || "",
@@ -33,7 +41,7 @@ const assignmentDataShape = (a: AssignmentInput) => ({
   points: Number(a.points) || 10,
   options: a.options || null,
   correctAnswer: a.correctAnswer || null,
-  maxAttempts: a.maxAttempts ? Number(a.maxAttempts) : undefined,
+  maxAttempts: attemptLimit(a.maxAttempts),
   timeLimit: a.timeLimit && a.timeLimit !== 0 ? Number(a.timeLimit) : null,
 });
 
@@ -156,6 +164,7 @@ export async function POST(request: NextRequest) {
       requirements,
       whatYouLearn,
       categoryId,
+      image,
       modules = [],
       startDate,
       endDate,
@@ -204,6 +213,7 @@ export async function POST(request: NextRequest) {
       data: {
         title,
         slug,
+        image: image || null,
         description: sanitizeContent(description),
         shortDesc: shortDesc ? sanitizeContent(shortDesc) : null,
         price: parsedPrice,
@@ -364,6 +374,7 @@ export async function PUT(request: NextRequest) {
       requirements,
       whatYouLearn,
       categoryId,
+      image,
       modules,
       startDate,
       endDate,
@@ -413,6 +424,7 @@ export async function PUT(request: NextRequest) {
       data: {
         title,
         slug,
+        ...(image !== undefined ? { image: image || null } : {}),
         description: sanitizeContent(description),
         shortDesc: shortDesc ? sanitizeContent(shortDesc) : null,
         price: parsedPrice,

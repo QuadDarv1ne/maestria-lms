@@ -213,7 +213,7 @@ function SortableModule({
                   </SortableContext>
                   <DragOverlay>
                     {activeLessonId ? (
-                      <div className="border rounded-lg p-3 bg-white shadow-lg">
+                      <div className="border rounded-lg p-3 bg-card text-card-foreground shadow-lg">
                         <div className="flex items-center gap-2">
                           <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
                           <span className="text-sm font-medium">
@@ -290,7 +290,7 @@ function SortableLesson({
   ];
 
   return (
-    <div ref={setNodeRef} style={style} className="border rounded-lg p-3 bg-white">
+    <div ref={setNodeRef} style={style} className="border rounded-lg p-3 bg-card">
       <div className="flex items-center gap-2 mb-3">
         <button
           className="cursor-grab active:cursor-grabbing touch-none"
@@ -565,7 +565,7 @@ export function CurriculumTab({
               </SortableContext>
               <DragOverlay>
                 {activeModuleId ? (
-                  <div className="border rounded-lg p-3 bg-white shadow-lg">
+                  <div className="border rounded-lg p-3 bg-card text-card-foreground shadow-lg">
                     <div className="flex items-center gap-2">
                       <GripHorizontal className="w-4 h-4 text-muted-foreground" />
                       <span className="text-sm font-medium">
