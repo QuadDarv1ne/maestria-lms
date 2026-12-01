@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { t } from "@/lib/i18n";
 import { lessonTypeIcon } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,17 @@ export function StepSidebar({
   sidebarOpen, onCloseSidebar,
 }: StepSidebarProps) {
   const router = useRouter();
+
+  useEffect(() => {
+    const current = document.getElementById(`lesson-nav-${lessonId}`);
+    const viewport = current?.closest("[data-slot='scroll-area-viewport']");
+    if (!current || !(viewport instanceof HTMLElement)) return;
+    const itemRect = current.getBoundingClientRect();
+    const viewRect = viewport.getBoundingClientRect();
+    if (itemRect.top >= viewRect.top && itemRect.bottom <= viewRect.bottom) return;
+    viewport.scrollTop += itemRect.top - viewRect.top - viewRect.height / 2 + itemRect.height / 2;
+  }, [lessonId, courseStructure]);
+
   return (
     <>
       <aside
@@ -126,6 +138,7 @@ export function StepSidebar({
                     return (
                       <button
                         key={lesson.id}
+                        id={`lesson-nav-${lesson.id}`}
                         aria-current={isActive ? "step" : undefined}
                         className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-all ${
                           isActive

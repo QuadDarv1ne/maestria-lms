@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 
 import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useAppStore } from "@/lib/store";
@@ -40,7 +39,6 @@ import {
 } from "@/components/ui/pagination";
 
 export function CatalogPage() {
-  const router = useRouter();
   const courseFilters = useAppStore((s) => s.courseFilters);
   const setCourseFilters = useAppStore((s) => s.setCourseFilters);
   const locale = useAppStore((s) => s.locale);
@@ -313,7 +311,6 @@ export function CatalogPage() {
               <CourseCard
                 key={course.id}
                 course={course}
-                onClick={() => router.push(`/course/${course.id}`)}
               />
             ))}
           </div>

@@ -488,22 +488,35 @@ export function StepViewerPage({
 
           {/* Step position indicator */}
           {currentStepIndex >= 0 && flatSteps.length > 0 && (
-            <div className="mt-6">
-              <div className="flex items-center gap-1">
-                {flatSteps.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    className={`h-2 flex-1 rounded-full transition-all ${
-                      idx === currentStepIndex
-                        ? "bg-blue-600"
-                        : s.completed
-                        ? "bg-green-400"
-                        : "bg-gray-200 dark:bg-gray-700"
-                    }`}
-                    onClick={() => router.push(`/course/${courseId}/lesson/${s.id}`)}
-                    title={s.title}
-                  />
-                ))}
+            <div className="mt-6 overflow-x-auto">
+              <div className="flex items-center gap-1" style={{ minWidth: flatSteps.length > 24 ? flatSteps.length * 10 : undefined }}>
+                {flatSteps.map((s, idx) => {
+                  const canOpen = s.isFree || isEnrolled || s.completed || s.id === lessonId;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-label={s.title}
+                      aria-current={idx === currentStepIndex ? "step" : undefined}
+                      title={s.title}
+                      disabled={!canOpen}
+                      className={`h-2 min-w-2 flex-1 rounded-full transition-all disabled:cursor-not-allowed ${
+                        idx === currentStepIndex
+                          ? "bg-blue-600"
+                          : s.completed
+                          ? "bg-green-400"
+                          : "bg-gray-200 dark:bg-gray-700"
+                      }`}
+                      onClick={() => {
+                        if (!canOpen) {
+                          toast.error(t("course.step.enrollFirst", locale));
+                          return;
+                        }
+                        router.push(`/course/${courseId}/lesson/${s.id}`);
+                      }}
+                    />
+                  );
+                })}
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
                 <span>{t("course.step.start", locale)}</span>

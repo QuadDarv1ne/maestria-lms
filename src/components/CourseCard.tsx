@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useAppStore } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,10 +53,9 @@ interface CourseCardCourse {
 
 interface CourseCardProps {
   course: CourseCardCourse;
-  onClick?: () => void;
 }
 
-export const CourseCard = React.memo(function CourseCard({ course, onClick }: CourseCardProps) {
+export const CourseCard = React.memo(function CourseCard({ course }: CourseCardProps) {
   const locale = useAppStore((s) => s.locale);
   const discount = course.oldPrice && course.oldPrice > course.price
     ? Math.round((1 - course.price / course.oldPrice) * 100)
@@ -63,25 +63,15 @@ export const CourseCard = React.memo(function CourseCard({ course, onClick }: Co
 
   const isNew = !!course.createdAt && new Date(course.createdAt).getTime() >= NEW_COURSE_CUTOFF;
 
-  const handleClick = () => {
-    onClick?.();
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onClick?.();
-    }
-  };
+  const href = `/course/${course.slug || course.id}`;
 
   return (
+    <Link
+      href={href}
+      className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
     <Card
-      role="button"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onClick={handleClick}
-      aria-label={`${course.title} — ${course.price === 0 ? t("common.free", locale) : formatCurrency(course.price, "RUB", locale)}`}
-      className="group cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 border-0 shadow-sm overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="h-full cursor-pointer hover:shadow-xl transition-all duration-300 group-hover:-translate-y-1.5 border-0 shadow-sm overflow-hidden"
     >
       <CardContent className="p-0">
         <div className="relative h-40 flex items-center justify-center overflow-hidden bg-linear-to-br from-blue-500 to-violet-600">
@@ -143,6 +133,11 @@ export const CourseCard = React.memo(function CourseCard({ course, onClick }: Co
           <h3 className="font-semibold text-sm leading-tight mb-2 line-clamp-2 group-hover:text-blue-700 transition-colors">
             {course.title}
           </h3>
+          {course.shortDesc && (
+            <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+              {course.shortDesc}
+            </p>
+          )}
           {course.teacher?.name && (
             <p className="text-xs text-muted-foreground mb-3">
               {course.teacher.name}
@@ -161,12 +156,20 @@ export const CourseCard = React.memo(function CourseCard({ course, onClick }: Co
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-border/50">
-            <div className="flex items-center gap-1">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-              <span className="text-sm font-semibold">{course.rating}</span>
-              {course.studentCount !== undefined && (
-                <span className="text-xs text-muted-foreground">
-                  ({course.studentCount})
+            <div className="flex items-center gap-1 min-w-0">
+              {course.rating > 0 || (course.reviewCount ?? 0) > 0 ? (
+                <>
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400 shrink-0" />
+                  <span className="text-sm font-semibold">{course.rating}</span>
+                  {(course.reviewCount ?? 0) > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      ({course.reviewCount})
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="text-xs text-muted-foreground truncate">
+                  {t("catalog.noRating", locale)}
                 </span>
               )}
             </div>
@@ -192,6 +195,7 @@ export const CourseCard = React.memo(function CourseCard({ course, onClick }: Co
         </div>
       </CardContent>
     </Card>
+    </Link>
   );
 });
 

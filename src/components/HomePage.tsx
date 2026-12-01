@@ -232,7 +232,6 @@ export function HomePage() {
                   <CourseCard
                     key={course.id}
                     course={course}
-                    onClick={() => router.push(`/course/${course.id}`)}
                   />
                 ))}
               </div>

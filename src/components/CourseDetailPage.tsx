@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import React, { useState, useMemo } from "react";
-import { useAppStore } from "@/lib/store";
+import { useAppStore, type Locale } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { apiErrorMessage } from "@/lib/api-error-codes";
 import { sanitizeContent } from "@/lib/sanitize";
@@ -12,12 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import {
   Star,
   Clock,
@@ -32,6 +27,7 @@ import {
   Heart,
   Share2,
   FileCheck,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -46,8 +42,9 @@ import {
   PaginationEllipsis,
 } from "@/components/ui/pagination";
 import { CourseImage } from "@/components/CourseImage";
+import { LessonContent } from "@/components/step-viewer/LessonContent";
 import { formatDate, formatCurrency, getInitials } from "@/lib/utils";
-import { levelLabels, levelColors } from "@/lib/constants";
+import { levelLabels, levelColors, lessonTypeIcon } from "@/lib/constants";
 import { useCourse, useCourseReviews } from "@/hooks/useCourses";
 import {
   PaymentMethodSelector,
@@ -445,10 +442,17 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-4 text-sm text-blue-100">
-                <span className="flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  {course.rating} ({course.reviewCount} {t("course.reviewsCount", locale)})
-                </span>
+                {course.rating > 0 || course.reviewCount > 0 ? (
+                  <span className="flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    {course.rating}
+                    {course.reviewCount > 0 && (
+                      <> ({course.reviewCount} {t("course.reviewsCount", locale)})</>
+                    )}
+                  </span>
+                ) : (
+                  <span>{t("catalog.noRating", locale)}</span>
+                )}
                 <span className="flex items-center gap-1">
                   <Users className="w-4 h-4" />
                   {course.studentCount} {t("course.students", locale)}
@@ -688,7 +692,20 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
             {/* Описание */}
             <div>
               <h2 className="text-xl font-bold mb-4">{t("course.aboutCourse", locale)}</h2>
-              <div className="prose prose-sm max-w-none text-muted-foreground" dangerouslySetInnerHTML={{ __html: sanitizeContent(course.description || "") }} />
+              {course.description?.trim() ? (
+                <LessonContent content={course.description} locale={locale} />
+              ) : (
+                <p className="text-sm text-muted-foreground">{course.shortDesc}</p>
+              )}
+              {course.tags && (
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {course.tags.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) => (
+                    <Badge key={tag} variant="outline" className="text-xs">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Требования */}
@@ -707,95 +724,7 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
             )}
 
             {/* Программа курса */}
-            <div>
-              <h2 className="text-xl font-bold mb-4">
-                {t("course.curriculum", locale)} ({course.modules?.length ?? 0} {t("course.modules", locale)})
-              </h2>
-              <Accordion type="multiple" className="space-y-2">
-                {course.modules?.map((module: ModuleItem, mIdx: number) => (
-                  <AccordionItem
-                    key={module.id}
-                    value={module.id}
-                    className="border rounded-lg px-4"
-                  >
-                    <AccordionTrigger className="hover:no-underline py-4">
-                      <div className="flex items-center gap-3 text-left">
-                        <span className="w-8 h-8 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 rounded-lg flex items-center justify-center text-sm font-semibold">
-                          {mIdx + 1}
-                        </span>
-                        <div>
-                          <p className="font-semibold text-sm">{module.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {module.lessons?.length || 0} {t("course.lessons", locale)}
-                          </p>
-                        </div>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="space-y-1 pb-2">
-                        {module.lessons?.map((lesson: LessonItem, _lIdx: number) => {
-                          const canAccess =
-                            lesson.isFree || course.isEnrolled;
-                          return (
-                            <div
-                              key={lesson.id}
-                              role="button"
-                              tabIndex={canAccess ? 0 : undefined}
-                              className={`flex items-center gap-3 p-2 rounded-lg ${
-                                canAccess
-                                  ? "hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                                  : "opacity-60"
-                              }`}
-                              onClick={() => {
-                                if (canAccess) {
-                                  router.push(
-                                    `/course/${courseId}/lesson/${lesson.id}`
-                                  );
-                                } else {
-                                  toast.error(t("course.step.enrollFirst", locale));
-                                }
-                              }}
-                              onKeyDown={(e) => {
-                                if (canAccess && (e.key === 'Enter' || e.key === ' ')) {
-                                  e.preventDefault();
-                                  router.push(`/course/${courseId}/lesson/${lesson.id}`);
-                                }
-                              }}
-                            >
-                              {lesson.completed ? (
-                                <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
-                              ) : canAccess ? (
-                                <Play className="w-5 h-5 text-violet-600 shrink-0" />
-                              ) : (
-                                <Lock className="w-5 h-5 text-gray-400 shrink-0" />
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm truncate">
-                                  {lesson.title}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {lesson.isFree && (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[10px] text-green-600 dark:text-green-400 border-green-300 dark:border-green-700"
-                                  >
-                                    {t("course.free", locale)}
-                                  </Badge>
-                                )}
-                                <span className="text-xs text-muted-foreground">
-                                  {lesson.duration} {t("course.min", locale)}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </div>
+            <CourseCurriculum course={course} courseId={courseId} locale={locale} />
 
             {/* Преподаватель */}
             <div>
@@ -906,7 +835,7 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
                           </span>
                         </div>
                         {review.comment && (
-                          <p className="text-sm text-muted-foreground" dangerouslySetInnerHTML={{ __html: sanitizeContent(review.comment) }} />
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: sanitizeContent(review.comment) }} />
                         )}
                       </CardContent>
                     </Card>
@@ -975,3 +904,148 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
     </>
   );
 }
+
+function CourseCurriculum({
+  course,
+  courseId,
+  locale,
+}: {
+  course: CourseDetail;
+  courseId: string;
+  locale: Locale;
+}) {
+  const modules = course.modules ?? [];
+  const [openModules, setOpenModules] = useState<Set<string>>(() => {
+    const next = modules.find((module) => module.lessons?.some((lesson) => !lesson.completed));
+    const id = next?.id ?? modules[0]?.id;
+    return new Set(id ? [id] : []);
+  });
+  const allExpanded = modules.length > 0 && modules.every((module) => openModules.has(module.id));
+
+  const setModuleOpen = (moduleId: string, open: boolean) => {
+    setOpenModules((prev) => {
+      if (prev.has(moduleId) === open) return prev;
+      const next = new Set(prev);
+      if (open) next.add(moduleId);
+      else next.delete(moduleId);
+      return next;
+    });
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h2 className="text-xl font-bold">
+          {t("course.curriculum", locale)} ({modules.length} {t("course.modules", locale)})
+        </h2>
+        {modules.length > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={allExpanded}
+            onClick={() => {
+              setOpenModules(allExpanded ? new Set() : new Set(modules.map((module) => module.id)));
+            }}
+          >
+            {allExpanded ? t("course.collapseCurriculum", locale) : t("course.expandCurriculum", locale)}
+          </Button>
+        )}
+      </div>
+      <div className="space-y-2">
+        {modules.map((module, mIdx) => {
+          const lessonCount = module.lessons?.length ?? 0;
+          const moduleMinutes = (module.lessons ?? []).reduce((sum, lesson) => sum + (lesson.duration || 0), 0);
+          return (
+            <details
+              key={module.id}
+              open={openModules.has(module.id)}
+              onToggle={(event) => setModuleOpen(module.id, event.currentTarget.open)}
+              className="group rounded-lg border px-4"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 py-4 [&::-webkit-details-marker]:hidden">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-sm font-semibold text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">
+                  {mIdx + 1}
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block text-sm font-semibold">{module.title}</span>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {lessonCount} {t("course.lessons", locale)}
+                    {moduleMinutes > 0 ? ` · ${moduleMinutes} ${t("course.min", locale)}` : ""}
+                  </span>
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="space-y-1 pb-4">
+                {module.lessons?.map((lesson) => {
+                  const canAccess = lesson.isFree || course.isEnrolled;
+                  const rowClass = `flex w-full items-center gap-3 rounded-lg p-2 text-left ${
+                    canAccess
+                      ? "hover:bg-gray-50 dark:hover:bg-gray-800"
+                      : "opacity-60"
+                  }`;
+                  const body = (
+                    <>
+                      {lesson.completed ? (
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-blue-600" />
+                      ) : canAccess ? (
+                        <span className="shrink-0 text-violet-600">{lessonTypeIcon(lesson.type, "h-5 w-5")}</span>
+                      ) : (
+                        <Lock className="h-5 w-5 shrink-0 text-gray-400" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{lesson.title}</span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {t(`course.step.type.${lesson.type}`, locale)}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        {lesson.isFree && (
+                          <Badge
+                            variant="outline"
+                            className="border-green-300 text-[10px] text-green-600 dark:border-green-700 dark:text-green-400"
+                          >
+                            {t("course.free", locale)}
+                          </Badge>
+                        )}
+                        {lesson.duration > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            {lesson.duration} {t("course.min", locale)}
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  );
+
+                  if (!canAccess) {
+                    return (
+                      <button
+                        key={lesson.id}
+                        type="button"
+                        className={rowClass}
+                        onClick={() => toast.error(t("course.step.enrollFirst", locale))}
+                      >
+                        {body}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={lesson.id}
+                      href={`/course/${courseId}/lesson/${lesson.id}`}
+                      className={rowClass}
+                    >
+                      {body}
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+

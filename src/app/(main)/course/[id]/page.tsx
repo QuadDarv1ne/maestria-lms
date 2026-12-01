@@ -4,6 +4,7 @@ import { use } from "react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { CourseDetailPage } from "@/components/CourseDetailPage";
+import { htmlToPlainText } from "@/lib/lesson-content";
 
 const SITE_URL = env.siteUrl;
 
@@ -31,7 +32,8 @@ export async function generateMetadata({
   if (!course) notFound();
 
   const title = `${course.title} — Maestria`;
-  const description = course.shortDesc || course.description?.slice(0, 160) || `${course.title} course on the Maestria platform`;
+  const plainDescription = htmlToPlainText(course.shortDesc || course.description || "");
+  const description = plainDescription.slice(0, 160) || `${course.title} course on the Maestria platform`;
   const url = `${SITE_URL}/course/${course.slug || id}`;
   const ogImage = course.image || `${SITE_URL}/og/course-default.png`;
 
