@@ -43,6 +43,14 @@ describe("createCourseSchema", () => {
     }
   });
 
+  it("accepts a site-relative lesson video", () => {
+    const result = createCourseSchema.safeParse({
+      ...baseCourse,
+      modules: [{ lessons: [{ videoUrl: "/uploads/intro.mp4" }] }],
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects a cover address that is not http(s) or a site path", () => {
     const result = createCourseSchema.safeParse({
       ...baseCourse,

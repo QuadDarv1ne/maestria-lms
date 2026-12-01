@@ -1418,6 +1418,7 @@
   "courseEditor.uploadError": "上传错误",
   "courseEditor.imageUrlPlaceholder": "https://example.com/course-cover.jpg",
   "courseEditor.titleRequired": "请输入课程标题",
+  "courseEditor.slugTooShort": "课程地址至少需要 3 个拉丁字母或数字",
   "courseEditor.descriptionTooShort": "课程描述至少需要10个字符",
   "courseEditor.selectCategory": "请选择分类",
   "courseEditor.coursePublished": "课程已发布！",

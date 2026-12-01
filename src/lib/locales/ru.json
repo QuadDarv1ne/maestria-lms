@@ -1418,6 +1418,7 @@
   "courseEditor.uploadError": "Ошибка загрузки",
   "courseEditor.imageUrlPlaceholder": "https://example.com/course-cover.jpg",
   "courseEditor.titleRequired": "Укажите название курса",
+  "courseEditor.slugTooShort": "Адрес курса должен содержать минимум 3 латинские буквы или цифры",
   "courseEditor.descriptionTooShort": "Описание курса должно быть не менее 10 символов",
   "courseEditor.selectCategory": "Выберите категорию",
   "courseEditor.coursePublished": "Курс опубликован!",

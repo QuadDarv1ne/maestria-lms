@@ -233,12 +233,18 @@ export function CourseEditorPage() {
         setActiveTab("basic");
         return;
       }
+      const slug = slugify(form.slug.trim() || form.title);
+      if (slug.length < 3) {
+        toast.error(t("courseEditor.slugTooShort", locale));
+        setActiveTab("basic");
+        return;
+      }
 
       setSaving(true);
       try {
         const body: Record<string, unknown> = {
           title: form.title.trim(),
-          slug: form.slug.trim() || slugify(form.title),
+          slug,
           description: form.description.trim(),
           shortDesc: form.shortDesc.trim() || undefined,
           level: form.level,

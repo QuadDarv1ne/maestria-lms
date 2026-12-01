@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+/** Site-relative path or an absolute http(s) URL. Blocks javascript: and protocol-relative URLs. */
+export function isSafeAssetUrl(val: string): boolean {
+  if (val.startsWith("/") && !val.startsWith("//") && !val.includes("\\")) return true;
+  try {
+    const url = new URL(val);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const assignmentSchema = z.object({
   id: z.string().optional(),
   title: z.string().max(500).optional(),
@@ -18,15 +29,7 @@ const lessonSchema = z.object({
   type: z.enum(["text", "video", "coding", "quiz", "assignment", "matching", "ordering", "essay", "file_upload", "drag_drop"]).optional().default("text"),
   content: z.string().optional(),
   videoUrl: z.string().optional().refine(
-    (val) => {
-      if (!val) return true;
-      try {
-        const url = new URL(val);
-        return url.protocol === "http:" || url.protocol === "https:";
-      } catch {
-        return false;
-      }
-    },
+    (val) => !val || isSafeAssetUrl(val),
     { message: "videoUrl должен быть корректным http или https URL" }
   ),
   duration: z.union([z.string(), z.number()]).optional(),
@@ -62,16 +65,7 @@ export const createCourseSchema = z.object({
   // Relative upload paths ("/uploads/...") and absolute http(s) URLs.
   // javascript: and protocol-relative URLs are rejected.
   image: z.string().max(2000).optional().nullable().refine(
-    (val) => {
-      if (!val) return true;
-      if (val.startsWith("/") && !val.startsWith("//")) return true;
-      try {
-        const url = new URL(val);
-        return url.protocol === "http:" || url.protocol === "https:";
-      } catch {
-        return false;
-      }
-    },
+    (val) => !val || isSafeAssetUrl(val),
     { message: "Некорректный адрес обложки" },
   ),
   modules: z.array(moduleSchema).optional().default([]),
