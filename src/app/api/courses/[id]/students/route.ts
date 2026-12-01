@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, getDatabaseProvider } from "@/lib/db";
 import type { Prisma } from "@/lib/db";
 import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -76,6 +76,22 @@ export async function GET(
       where.status = status;
     }
 
+    // Search must be in the Prisma `where` so `skip`/`take` apply to the
+    // filtered set.  The project uses `mode: "insensitive"` for PostgreSQL
+    // (native case-insensitive) and plain `contains` for SQLite.
+    if (search) {
+      const provider = getDatabaseProvider();
+      const searchFilter = provider === "postgresql"
+        ? { contains: search, mode: "insensitive" as const }
+        : { contains: search };
+      where.user = {
+        OR: [
+          { name: searchFilter },
+          { email: searchFilter },
+        ],
+      };
+    }
+
     // Get enrollments with user data
     const [enrollments, total] = await Promise.all([
       db.enrollment.findMany({
@@ -99,18 +115,7 @@ export async function GET(
       db.enrollment.count({ where }),
     ]);
 
-    // Filter by search if provided
-    let filteredEnrollments = enrollments;
-    if (search) {
-      const searchLower = search.toLowerCase();
-      filteredEnrollments = enrollments.filter(
-        (e: { user: { name: string | null; email: string } }) =>
-          e.user.name?.toLowerCase().includes(searchLower) ||
-          e.user.email.toLowerCase().includes(searchLower),
-      );
-    }
-
-    const students = filteredEnrollments.map((e: { id: string; enrolledAt: Date; completedAt: Date | null; status: string; progress: number; user: { id: string; name: string | null; email: string; image: string | null; role: string; createdAt: Date } }) => ({
+    const students = enrollments.map((e: { id: string; enrolledAt: Date; completedAt: Date | null; status: string; progress: number; user: { id: string; name: string | null; email: string; image: string | null; role: string; createdAt: Date } }) => ({
       id: e.id,
       enrolledAt: e.enrolledAt.toISOString(),
       completedAt: e.completedAt?.toISOString() ?? null,

@@ -60,8 +60,21 @@ const studentSession = { user: { id: "user-1", name: "Student", role: "student" 
 const otherSession = { user: { id: "user-2", name: "Other", role: "student" } };
 const teacherSession = { user: { id: "teacher-1", name: "Teacher", role: "teacher" } };
 
-const courseRow = { id: COURSE_ID, title: "Test Course", teacherId: "teacher-1" };
+const courseRow = { id: COURSE_ID, title: "Test Course", teacherId: "teacher-1", isPublished: true };
 const lessonRow = { id: LESSON_ID, module: { courseId: COURSE_ID }, isFree: false };
+
+// GET fetches root comments first, then the replies of the roots on the page.
+// A single flat mock would answer both calls the same way and double the list,
+// so the mock dispatches on the shape of `where`.
+const ROOT_COMMENT = { id: COMMENT_ID, content: "Hello", parentId: null };
+const REPLY_COMMENT = { id: "dddddddd-dddd-4ddd-9ddd-dddddddddddd", content: "Reply", parentId: COMMENT_ID };
+
+function mockComments(roots: unknown[], replies: unknown[] = []) {
+  mockDb.lessonComment.findMany.mockImplementation((args: any) => {
+    const where = args?.where;
+    return Promise.resolve(where && where.parentId && where.parentId.in ? replies : roots);
+  });
+}
 
 function commentsUrl() {
   return `http://localhost/api/courses/${COURSE_ID}/lessons/${LESSON_ID}/comments`;
@@ -109,13 +122,36 @@ describe("GET /comments", () => {
 
   it("lists comments for enrolled user", async () => {
     (getAuthSession as any).mockResolvedValue(studentSession);
-    mockDb.lessonComment.findMany.mockResolvedValue([{ id: COMMENT_ID, content: "Hello" }]);
+    mockComments([ROOT_COMMENT]);
     mockDb.lessonComment.count.mockResolvedValue(1);
     const res = await GET(new NextRequest(commentsUrl()), { params: Promise.resolve({ id: COURSE_ID, lessonId: LESSON_ID }) });
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.comments).toHaveLength(1);
     expect(data.pagination.total).toBe(1);
+  });
+
+  it("includes the replies of the roots on the page", async () => {
+    (getAuthSession as any).mockResolvedValue(studentSession);
+    mockComments([ROOT_COMMENT], [REPLY_COMMENT]);
+    mockDb.lessonComment.count.mockResolvedValue(1);
+    const res = await GET(new NextRequest(commentsUrl()), { params: Promise.resolve({ id: COURSE_ID, lessonId: LESSON_ID }) });
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.comments).toHaveLength(2);
+    // `total` counts roots only, so the page count matches what renders.
+    expect(data.pagination.total).toBe(1);
+  });
+
+  it("skips the replies query when the page has no roots", async () => {
+    (getAuthSession as any).mockResolvedValue(studentSession);
+    mockComments([]);
+    mockDb.lessonComment.count.mockResolvedValue(0);
+    const res = await GET(new NextRequest(commentsUrl()), { params: Promise.resolve({ id: COURSE_ID, lessonId: LESSON_ID }) });
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.comments).toEqual([]);
+    expect(mockDb.lessonComment.findMany).toHaveBeenCalledTimes(1);
   });
 });
 

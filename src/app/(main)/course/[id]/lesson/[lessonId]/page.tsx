@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { use } from "react";
 import { db } from "@/lib/db";
+import { canViewUnpublishedCourse } from "@/lib/lesson-access";
 import { StepViewerPage } from "@/components/StepViewerPage";
 
 export async function generateMetadata({

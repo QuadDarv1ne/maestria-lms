@@ -9,6 +9,7 @@ export type LessonAccessData = {
   isFree: boolean;
   courseTeacherId: string | null;
   courseTitle: string;
+  isPublished: boolean;
 };
 
 export type LessonAccessResult =
@@ -16,7 +17,7 @@ export type LessonAccessResult =
   | { response: NextResponse };
 
 type ResolvedContext = {
-  course: { id: string; teacherId: string | null; title: string };
+  course: { id: string; teacherId: string | null; title: string; isPublished: boolean };
   lessonId: string;
   isFree: boolean;
 };
@@ -31,7 +32,7 @@ const lessonNotFound = () =>
 async function resolveCourseLesson(courseIdOrSlug: string, lessonId: string): Promise<ResolvedContext | null> {
   const course = await db.course.findFirst({
     where: { OR: [{ id: courseIdOrSlug }, { slug: courseIdOrSlug }] },
-    select: { id: true, teacherId: true, title: true },
+    select: { id: true, teacherId: true, title: true, isPublished: true },
   });
 
   if (!course) return null;
@@ -44,18 +45,63 @@ async function resolveCourseLesson(courseIdOrSlug: string, lessonId: string): Pr
   if (!lesson || !lesson.module || lesson.module.courseId !== course.id) return null;
 
   return {
-    course: { id: course.id, teacherId: course.teacherId, title: course.title },
+    course: {
+      id: course.id,
+      teacherId: course.teacherId,
+      title: course.title,
+      isPublished: course.isPublished,
+    },
     lessonId: lesson.id,
     isFree: lesson.isFree,
   };
 }
 
-async function checkEnrollment(userId: string, courseId: string): Promise<boolean> {
+export type CourseGate = {
+  id: string;
+  teacherId: string | null;
+  isPublished: boolean;
+};
+
+/**
+ * Whether an unpublished course may still be read by this user.
+ *
+ * `isPublished: false` is a draft: it is not in the catalogue, `enroll` refuses
+ * it, and `GET /api/courses/[id]` already answers 403 for anyone without a
+ * right to see it. The lesson endpoints skipped that check, so guessing a
+ * lesson UUID was enough to read a draft's material, leave comments and — for
+ * `isFree` lessons — record `Progress` rows for a course that does not exist
+ * publicly.
+ *
+ * The allow-list mirrors the course detail route: admins, the course's own
+ * teacher (who is editing the draft), and students holding a non-cancelled
+ * enrollment — they paid or were invited before the course was pulled back into
+ * draft, and locking them out mid-course would be the worse bug.
+ *
+ * Exported because the lesson routes resolve the course themselves and cannot
+ * go through `resolveLessonAccess` without a second round of queries.
+ */
+export function canViewUnpublishedCourse(
+  course: CourseGate,
+  session: Awaited<ReturnType<typeof getAuthSession>>,
+  enrollmentStatus: string | null,
+): boolean {
+  if (course.isPublished) return true;
+  if (!session?.user) return false;
+  if (session.user.role === "admin" || course.teacherId === session.user.id) {
+    return true;
+  }
+  return enrollmentStatus !== null && enrollmentStatus !== "cancelled";
+}
+
+async function getEnrollmentStatus(
+  userId: string,
+  courseId: string,
+): Promise<string | null> {
   const enrollment = await db.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
     select: { status: true },
   });
-  return !!enrollment && enrollment.status === "active";
+  return enrollment?.status ?? null;
 }
 
 /**
@@ -70,15 +116,23 @@ export async function resolveLessonAccess(
   const ctx = await resolveCourseLesson(courseId, lessonId);
   if (!ctx) return { response: lessonNotFound() };
 
-  let isEnrolled = false;
   const session = await getAuthSession();
-  if (session?.user) {
-    isEnrolled = await checkEnrollment(session.user.id, ctx.course.id);
-  }
+  const enrollmentStatus = session?.user
+    ? await getEnrollmentStatus(session.user.id, ctx.course.id)
+    : null;
+  const isEnrolled = enrollmentStatus === "active";
 
   const isManager = session?.user
     ? session.user.role === "admin" || ctx.course.teacherId === session.user.id
     : false;
+
+  // Drafts are checked before the free/paid split, otherwise an `isFree`
+  // lesson of a draft would answer 200 and let anyone read it.
+  if (!canViewUnpublishedCourse(ctx.course, session, enrollmentStatus)) {
+    return {
+      response: NextResponse.json({ error: "Курс недоступен" }, { status: 403 }),
+    };
+  }
 
   if (!ctx.isFree && !isEnrolled && !isManager) {
     return {
@@ -97,6 +151,7 @@ export async function resolveLessonAccess(
       isFree: ctx.isFree,
       courseTeacherId: ctx.course.teacherId,
       courseTitle: ctx.course.title,
+      isPublished: ctx.course.isPublished,
     },
   };
 }
@@ -138,6 +193,7 @@ export async function resolveLessonManageAccess(
       isFree: ctx.isFree,
       courseTeacherId: ctx.course.teacherId,
       courseTitle: ctx.course.title,
+      isPublished: ctx.course.isPublished,
     },
   };
 }

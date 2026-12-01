@@ -54,7 +54,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -73,7 +73,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -92,7 +92,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -120,7 +120,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -145,7 +145,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -168,7 +168,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -188,7 +188,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -208,7 +208,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -221,7 +221,7 @@ describe("resolveLessonAccess", () => {
     expect(result).toHaveProperty("data");
     expect(mockDb.course.findFirst).toHaveBeenCalledWith({
       where: { OR: [{ id: "my-course-slug" }, { slug: "my-course-slug" }] },
-      select: { id: true, teacherId: true, title: true },
+      select: { id: true, teacherId: true, title: true, isPublished: true },
     });
   });
 
@@ -229,7 +229,7 @@ describe("resolveLessonAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -246,6 +246,135 @@ describe("resolveLessonAccess", () => {
     const response = (result as { response: Response }).response as Response;
     const body = await response.json() as { error: string };
     expect(body.error).toBe("Запишитесь на курс для доступа к этому материалу");
+  });
+});
+
+describe("resolveLessonAccess — unpublished course", () => {
+  const draftCourse = {
+    id: "course-1",
+    teacherId: "teacher-1",
+    title: "Test Course",
+    isPublished: false,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDb.course.findFirst.mockResolvedValue(draftCourse);
+    mockDb.enrollment.findUnique.mockResolvedValue(null);
+    mockGetAuthSession.mockResolvedValue(null);
+  });
+
+  const draftLesson = () => ({
+    id: "lesson-1",
+    isFree: true,
+    module: { courseId: "course-1" },
+  });
+
+  it("refuses an anonymous visitor even on a free lesson", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue(draftLesson());
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    const response = (result as { response: Response }).response;
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "Курс недоступен" });
+  });
+
+  it("refuses a student without enrollment", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue(draftLesson());
+    mockDb.enrollment.findUnique.mockResolvedValue(null);
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1", role: "student" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect((result as { response: Response }).response.status).toBe(403);
+  });
+
+  it("allows an active enrollment: pulling the course back into draft must not lock out paying students", async () => {
+    // Mirrors GET /api/courses/[id]: any non-cancelled enrollment may still
+    // open the course. Locking them out mid-course would be the worse bug.
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockDb.enrollment.findUnique.mockResolvedValue({ status: "active" });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1", role: "student" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect(result).toHaveProperty("data");
+    expect((result as { data: { isEnrolled: boolean } }).data.isEnrolled).toBe(true);
+  });
+
+  it("refuses a cancelled enrollment", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockDb.enrollment.findUnique.mockResolvedValue({ status: "cancelled" });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1", role: "student" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect((result as { response: Response }).response.status).toBe(403);
+  });
+
+  it("refuses a teacher who does not own the course", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "other-teacher", role: "teacher" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect((result as { response: Response }).response.status).toBe(403);
+  });
+
+  it("allows the owning teacher to preview the draft", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "teacher-1", role: "teacher" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect(result).toHaveProperty("data");
+    expect((result as { data: { isPublished: boolean } }).data.isPublished).toBe(false);
+  });
+
+  it("allows an admin", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "admin-1", role: "admin" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect(result).toHaveProperty("data");
+  });
+
+  it("allows a paused enrollment: the student keeps what they were given", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue(draftLesson());
+    mockDb.enrollment.findUnique.mockResolvedValue({ status: "paused" });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1", role: "student" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect(result).toHaveProperty("data");
+  });
+
+  it("still applies the enrollment gate to a paid lesson of a draft", async () => {
+    // Passing the draft gate is not the same as being allowed to study: a
+    // paused student is not "active", so a paid lesson stays locked.
+    mockDb.lesson.findUnique.mockResolvedValue({ ...draftLesson(), isFree: false });
+    mockDb.enrollment.findUnique.mockResolvedValue({ status: "paused" });
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1", role: "student" } });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    const response = (result as { response: Response }).response;
+    expect(response.status).toBe(403);
+    expect(await response.json()).not.toMatchObject({ code: "COURSE_NOT_AVAILABLE" });
+  });
+
+  it("still returns 404 for a lesson outside the course, without leaking the draft", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue({
+      id: "lesson-1",
+      isFree: true,
+      module: { courseId: "course-2" },
+    });
+
+    const result = await resolveLessonAccess("course-1", "lesson-1");
+
+    expect((result as { response: Response }).response.status).toBe(404);
   });
 });
 
@@ -275,7 +404,7 @@ describe("resolveLessonManageAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -295,7 +424,7 @@ describe("resolveLessonManageAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -320,7 +449,7 @@ describe("resolveLessonManageAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -340,7 +469,7 @@ describe("resolveLessonManageAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",
@@ -364,7 +493,7 @@ describe("resolveLessonManageAccess", () => {
     mockDb.course.findFirst.mockResolvedValueOnce({
       id: "course-1",
       teacherId: "teacher-1",
-      title: "Test Course",
+      title: "Test Course", isPublished: true,
     });
     mockDb.lesson.findUnique.mockResolvedValueOnce({
       id: "lesson-1",

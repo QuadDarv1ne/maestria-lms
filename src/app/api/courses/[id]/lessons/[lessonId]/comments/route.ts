@@ -42,6 +42,14 @@ const commentSelect = {
 } as const;
 
 // GET: Список комментариев к уроку (плоский список, группировка по parentId на клиенте)
+//
+// Pagination walks ROOT comments only, and the replies of the roots on the
+// current page are fetched alongside them. Paginating the flat table used to
+// mix roots and replies into one `take: limit` window ordered by createdAt:
+// a page could contain replies whose root landed on another page, and the
+// client — which groups by parentId and renders roots — silently dropped
+// those orphans. `total`/`totalPages` now count roots, so the page count
+// matches what the client can actually render.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; lessonId: string }> },
@@ -67,20 +75,32 @@ export async function GET(
     if ("response" in query) return query.response;
     const { page, limit } = query.data;
     const skip = (page - 1) * limit;
+    const lessonIdWhere = { lessonId: access.data.lessonId };
 
-    const [comments, total] = await Promise.all([
+    const [rootComments, total] = await Promise.all([
       db.lessonComment.findMany({
-        where: { lessonId: access.data.lessonId },
+        where: { ...lessonIdWhere, parentId: null },
         select: commentSelect,
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
       }),
-      db.lessonComment.count({ where: { lessonId: access.data.lessonId } }),
+      db.lessonComment.count({ where: { ...lessonIdWhere, parentId: null } }),
     ]);
 
+    const replies = rootComments.length
+      ? await db.lessonComment.findMany({
+          where: {
+            ...lessonIdWhere,
+            parentId: { in: rootComments.map((r: { id: string }) => r.id) },
+          },
+          select: commentSelect,
+          orderBy: { createdAt: "asc" },
+        })
+      : [];
+
     return NextResponse.json({
-      comments,
+      comments: [...replies, ...rootComments],
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error: unknown) {

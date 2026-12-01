@@ -11,6 +11,7 @@ import { cacheInvalidateByTag } from "@/lib/cache";
 import { log } from "@/lib/logger";
 import { AUDIT_ACTIONS, auditActorFromSession, recordAuditEvent } from "@/lib/audit-log";
 import { resolveCategoryId } from "@/lib/category-ref";
+import { recomputeCourseEnrollmentProgress } from "@/lib/enrollment-progress";
 
 export const runtime = "nodejs";
 
@@ -672,6 +673,13 @@ export async function PUT(request: NextRequest) {
             await tx.module.delete({ where: { id: moduleId } });
           }
         }
+
+        // The lesson count is the denominator of every student's percentage,
+        // so it is recomputed in the same transaction: an edit that changes
+        // the structure must not leave `Enrollment.progress` describing the
+        // old one. Failing here rolls the structure change back with it, which
+        // is better than a published course whose dashboards lie.
+        await recomputeCourseEnrollmentProgress(courseId as string, tx);
       });
     }
 

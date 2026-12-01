@@ -14,6 +14,7 @@ import { validateParams, idOrSlugSchema, uuidSchema } from "@/lib/request-valida
 import { publicAssignmentOptions } from "@/lib/assignment-options";
 import { isMultipleChoiceAnswer } from "@/lib/assignment-grading";
 import { computeLessonScore } from "@/lib/lesson-score";
+import { canViewUnpublishedCourse } from "@/lib/lesson-access";
 
 export const runtime = "nodejs";
 
@@ -43,7 +44,7 @@ export async function GET(
     // Resolve course ID (support both UUID and slug)
     const course = await db.course.findFirst({
       where: { OR: [{ id: courseId }, { slug: courseId }] },
-      select: { id: true },
+      select: { id: true, teacherId: true, isPublished: true },
     });
 
     if (!course) {
@@ -94,6 +95,7 @@ export async function GET(
     let isEnrolled = false;
     let progressData = null;
     let completedLessonIds: string[] = [];
+    let enrollmentStatus: string | null = null;
 
     const session = await getAuthSession();
     if (session?.user) {
@@ -128,9 +130,17 @@ export async function GET(
         }),
       ]);
 
+      enrollmentStatus = enrollmentResult?.status ?? null;
       isEnrolled = !!enrollmentResult && enrollmentResult.status === "active";
+      enrollmentStatus = enrollmentResult?.status ?? null;
       progressData = progressResult;
       completedLessonIds = completedProgress.map((p: { lessonId: string }) => p.lessonId);
+    }
+
+    // A draft course is readable only by its teacher, an admin or a student who
+    // already holds it; the lesson UUID must not be a way around that.
+    if (!canViewUnpublishedCourse(course, session, enrollmentStatus)) {
+      return NextResponse.json({ error: "Курс недоступен" }, { status: 403 });
     }
 
     // Если урок не бесплатный и пользователь не записан — доступ запрещён
@@ -236,7 +246,7 @@ export async function POST(
     const [course, lesson] = await Promise.all([
       db.course.findFirst({
         where: { OR: [{ id: courseId }, { slug: courseId }] },
-        select: { id: true },
+        select: { id: true, teacherId: true, isPublished: true },
       }),
       db.lesson.findUnique({
         where: { id: lessonId },
@@ -257,18 +267,29 @@ export async function POST(
 
     const resolvedCourseId = course.id;
 
-    if (!lesson.isFree) {
-      const enrollment = await db.enrollment.findUnique({
-        where: {
-          userId_courseId: { userId, courseId: resolvedCourseId },
-        },
-      });
-      if (!enrollment || enrollment.status !== "active") {
-        return NextResponse.json(
-          { error: "Необходимо записаться на курс" },
-          { status: 403 }
-        );
-      }
+    // Enrollment answers two gates at once: a draft is only open to someone
+    // with a standing (non-cancelled) enrollment, a paid lesson only to an
+    // active one. Reading the status once covers both.
+    const enrollmentStatus =
+      !lesson.isFree || !course.isPublished
+        ? (await db.enrollment.findUnique({
+            where: { userId_courseId: { userId, courseId: resolvedCourseId } },
+            select: { status: true },
+          }))?.status ?? null
+        : null;
+
+    // Without this, any student could complete the free lessons of a course
+    // that was never published — writing Progress rows and, further down,
+    // issuing a certificate for a course that does not exist publicly.
+    if (!canViewUnpublishedCourse(course, session, enrollmentStatus)) {
+      return NextResponse.json({ error: "Курс недоступен" }, { status: 403 });
+    }
+
+    if (!lesson.isFree && enrollmentStatus !== "active") {
+      return NextResponse.json(
+        { error: "Необходимо записаться на курс" },
+        { status: 403 }
+      );
     }
 
     const body = await request.json();
