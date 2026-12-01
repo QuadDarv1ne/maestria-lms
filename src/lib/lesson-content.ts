@@ -36,11 +36,6 @@ export function detectContentFormat(raw: string | null | undefined): ContentForm
 }
 
 /**
- * Готовит HTML урока к безопасному выводу:
- * санитизация, разрешённые видео-iframe, ленивые изображения,
- * внешние ссылки в новой вкладке.
- */
-/**
  * Persist lesson text without destroying markdown. HTML lessons are sanitized.
  * Markdown and plain text are rendered without injecting HTML, so encoding
  * `<` on save turns code samples into `&lt;`.
@@ -54,6 +49,29 @@ export function sanitizeStoredLessonContent(raw: string | null | undefined): str
   return value;
 }
 
+/**
+ * Articles are either imported HTML or markdown written in the admin.
+ * Only HTML is sanitized. Markdown is rendered as markdown, and the HTML
+ * sanitizer would encode `<` inside code samples.
+ * Imported HTML keeps a single page heading by demoting an inner h1.
+ */
+export function sanitizeStoredArticleContent(raw: string | null | undefined): string | null {
+  const value = (raw ?? "").trim();
+  if (!value) return null;
+  if (detectContentFormat(value) !== "html") return value;
+  return sanitizeContent(value, {
+    allowIframes: true,
+    externalLinks: true,
+    lazyImages: true,
+    demoteH1: true,
+  });
+}
+
+/**
+ * Готовит HTML урока к безопасному выводу:
+ * санитизация, разрешённые видео-iframe, ленивые изображения,
+ * внешние ссылки в новой вкладке.
+ */
 export function prepareLessonHtml(raw: string | null | undefined): string {
   const value = (raw ?? "").trim();
   if (!value) return "";

@@ -5,7 +5,8 @@ import { handleApiError } from "@/lib/api-errors";
 import { cacheInvalidateByTag } from "@/lib/cache";
 import { getAuthSession, requireAuth, authErrorResponse, requireAdmin, adminErrorResponse } from "@/lib/auth";
 import { z } from "zod";
-import { sanitizeContent } from "@/lib/sanitize";
+import { sanitizeText } from "@/lib/sanitize";
+import { sanitizeStoredArticleContent } from "@/lib/lesson-content";
 import { validateParams } from "@/lib/request-validation";
 
 export const runtime = "nodejs";
@@ -108,10 +109,11 @@ export async function PATCH(
 
     const updateData = { ...validation.data };
     if (updateData.content) {
-      updateData.content = sanitizeContent(updateData.content);
+      const stored = sanitizeStoredArticleContent(updateData.content);
+      if (stored) updateData.content = stored;
     }
     if (updateData.excerpt) {
-      updateData.excerpt = sanitizeContent(updateData.excerpt);
+      updateData.excerpt = sanitizeText(updateData.excerpt, 500) || null;
     }
 
     // Check slug uniqueness if being changed

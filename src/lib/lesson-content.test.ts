@@ -13,6 +13,7 @@ import {
   estimateReadingMinutes,
   htmlToPlainText,
   prepareLessonHtml,
+  sanitizeStoredArticleContent,
   sanitizeStoredLessonContent,
 } from "./lesson-content";
 
@@ -34,6 +35,23 @@ describe("sanitizeStoredLessonContent", () => {
 
   it("returns null for blank content", () => {
     expect(sanitizeStoredLessonContent("  ")).toBeNull();
+  });
+});
+
+describe("sanitizeStoredArticleContent", () => {
+  it("keeps markdown articles unchanged", () => {
+    const raw = "## Раздел\n\n`a < b`";
+    expect(sanitizeStoredArticleContent(raw)).toBe(raw);
+    expect(mocks.sanitizeContent).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes imported html and demotes the inner heading", () => {
+    const html = "<h1>Заголовок</h1><p>Текст</p>";
+    expect(sanitizeStoredArticleContent(html)).toBe(`SANITIZED:${html}`);
+    expect(mocks.sanitizeContent).toHaveBeenCalledWith(
+      html,
+      expect.objectContaining({ demoteH1: true, allowIframes: true }),
+    );
   });
 });
 

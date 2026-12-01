@@ -5,7 +5,8 @@ import { handleApiError } from "@/lib/api-errors";
 import { parsePagination } from "@/lib/utils";
 import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { z } from "zod";
-import { sanitizeContent } from "@/lib/sanitize";
+import { sanitizeText } from "@/lib/sanitize";
+import { sanitizeStoredArticleContent } from "@/lib/lesson-content";
 import { cacheGet, cacheSet, cacheInvalidateByTag, generateCacheKey, createCacheHeaders } from "@/lib/cache";
 import { log } from "@/lib/logger";
 
@@ -226,8 +227,8 @@ export async function POST(request: NextRequest) {
       data: {
         title,
         slug,
-        content: sanitizeContent(content),
-        excerpt: excerpt ? sanitizeContent(excerpt) : null,
+        content: sanitizeStoredArticleContent(content) ?? "",
+        excerpt: excerpt ? sanitizeText(excerpt, 500) || null : null,
         image: image ?? null,
         category,
         tags: tags ?? null,
