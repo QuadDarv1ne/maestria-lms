@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAppStore } from "@/lib/store";
@@ -140,23 +141,13 @@ export function HomePage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {defaultCategories.map((cat) => (
-              <Card
+              <Link
                 key={cat.id}
-                role="button"
-                tabIndex={0}
-                className="group cursor-pointer hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 border-0 shadow-sm"
-                onClick={() => {
-                  useAppStore.getState().setCourseFilters({ category: cat.slug, search: "", level: "", sortBy: "popular", freeOnly: false });
-                  router.push("/catalog");
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    useAppStore.getState().setCourseFilters({ category: cat.slug, search: "", level: "", sortBy: "popular", freeOnly: false });
-                    router.push("/catalog");
-                  }
-                }}
-                aria-label={cat.name}
+                href={`/catalog?category=${encodeURIComponent(cat.slug)}`}
+                className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+              <Card
+                className="h-full cursor-pointer border-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1.5 group-hover:shadow-xl"
               >
                 <CardContent className="p-4 text-center">
                   <div
@@ -173,6 +164,7 @@ export function HomePage() {
                   </p>
                 </CardContent>
               </Card>
+              </Link>
             ))}
           </div>
         </section>

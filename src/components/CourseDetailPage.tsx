@@ -333,6 +333,22 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
     });
   }, [reviewsData, course]);
 
+  const continueHref = useMemo(() => {
+    if (!course?.modules?.length) return "";
+    let targetLessonId = "";
+    for (const mod of course.modules) {
+      for (const lesson of mod.lessons ?? []) {
+        if (!lesson.completed) {
+          targetLessonId = lesson.id;
+          break;
+        }
+      }
+      if (targetLessonId) break;
+    }
+    if (!targetLessonId) targetLessonId = course.modules[0]?.lessons?.[0]?.id ?? "";
+    return targetLessonId ? `/course/${courseId}/lesson/${targetLessonId}` : "";
+  }, [course, courseId]);
+
   if (loading) {
     return <CourseDetailSkeleton />;
   }
@@ -374,22 +390,7 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
       )}
       <div>
       {/* Заголовок курса */}
-      <section className="relative bg-linear-to-br from-blue-800 to-violet-800 text-white overflow-hidden">
-        {course.image && (
-          <>
-            <CourseImage
-              src={course.image}
-              alt={course.title}
-              className="absolute inset-0 w-full h-full object-cover opacity-30 shrink-0"
-              loading="eager"
-            />
-            <div className="absolute inset-0 bg-linear-to-br from-blue-900/80 to-violet-900/80" />
-          </>
-        )}
-        <div className="absolute inset-0 opacity-15 pointer-events-none">
-          <div className="hero-blob-1 absolute top-10 left-10 w-64 h-64 bg-blue-400 rounded-full blur-[100px]" />
-          <div className="hero-blob-2 absolute bottom-10 right-10 w-72 h-72 bg-violet-400 rounded-full blur-[100px]" />
-        </div>
+      <section className="border-b bg-slate-950 text-white">
         <div className="container mx-auto px-4 py-8 md:py-12">
           <div className="flex items-center gap-2 mb-4">
             <Button
@@ -423,8 +424,8 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2">
+          <div className={course.image ? "grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,26rem)] lg:gap-10" : ""}>
+          <div className="max-w-3xl">
               <div className="flex items-center gap-2 mb-3">
                 <Badge className="bg-white/20 text-white border-0">
                   {course.category?.name}
@@ -472,204 +473,202 @@ export function CourseDetailPage({ courseId }: { courseId: string }) {
                   </span>
                 )}
               </div>
-            </div>
-
-            {/* Карточка записи */}
-            <div className="lg:col-span-1">
-              <Card className="border-0 shadow-xl lg:sticky lg:top-20">
-                <CardContent className="p-6">
-                  {course.isEnrolled ? (
-                    <div>
-                      <div className="mb-4">
-                        <p className="text-sm text-muted-foreground mb-1">
-                          {t("course.progress", locale)}
-                        </p>
-                        <Progress
-                          value={course.enrollmentProgress}
-                          className="h-3"
-                        />
-                        <p className="text-sm font-semibold mt-1">
-                          {course.enrollmentProgress}%
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Button
-                          className="w-full bg-blue-700 hover:bg-blue-800 text-white"
-                          onClick={() => {
-                            let targetLessonId = "";
-                            for (const mod of course.modules ?? []) {
-                              for (const les of mod.lessons || []) {
-                                if (!les.completed) {
-                                  targetLessonId = les.id;
-                                  break;
-                                }
-                              }
-                              if (targetLessonId) break;
-                            }
-                            if (!targetLessonId && course.modules?.[0]?.lessons?.[0]) {
-                              targetLessonId = course.modules[0].lessons[0].id;
-                            }
-                            if (targetLessonId) {
-                              router.push(`/course/${courseId}/lesson/${targetLessonId}`);
-                            }
-                          }}
-                        >
-                          <Play className="w-4 h-4 mr-2" />
-                          {course.enrollmentProgress === 0 ? t("course.startLearning", locale) : course.enrollmentProgress === 100 ? t("course.restart", locale) : t("course.continue", locale)}
-                        </Button>
-                        {course.enrollmentProgress === 100 && course.hasCertificate && (
-                          <Button
-                            variant="outline"
-                            className="w-full border-amber-500 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30"
-                            onClick={() => router.push(`/certificate/${courseId}`)}
-                          >
-                            <FileCheck className="w-4 h-4 mr-2" />
-                            {t("course.getCertificate", locale)}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="mb-4">
-                        {course.price === 0 ? (
-                          <span className="text-3xl font-bold text-green-600">
-                            {t("course.free", locale)}
-                          </span>
-                        ) : (
-                          <div>
-                            <div className="flex items-baseline gap-2">
-                              <span className="text-3xl font-bold">
-                                {formatCurrency(promoCodeValid && promoFinalPrice !== null ? promoFinalPrice : course.price, "RUB", locale)}
-                              </span>
-                              {promoCodeValid && promoFinalPrice !== null && promoFinalPrice < course.price ? (
-                                <span className="text-lg text-muted-foreground line-through">
-                                  {formatCurrency(course.price, "RUB", locale)}
-                                </span>
-                              ) : (
-                                course.oldPrice && (
-                                  <span className="text-lg text-muted-foreground line-through">
-                                    {formatCurrency(course.oldPrice, "RUB", locale)}
-                                  </span>
-                                )
-                              )}
-                            </div>
-                            {promoCodeValid && promoDiscount > 0 ? (
-                              <Badge className="mt-1 bg-green-100 text-green-700 border-0">
-                                {t("course.promoApplied", locale)} −{formatCurrency(promoDiscount, "RUB", locale)}
-                              </Badge>
-                            ) : (
-                              course.oldPrice && (
-                                <Badge className="mt-1 bg-red-100 text-red-700 border-0">
-                                  {t("course.discount", locale)}{" "}
-                                  {Math.round(
-                                    ((course.oldPrice - course.price) /
-                                      course.oldPrice) *
-                                      100
-                                  )}
-                                  %
-                                </Badge>
-                              )
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      {course.price > 0 && (
-                        <div className="space-y-3 mb-4">
-                          <p className="text-sm font-medium">{t("course.paymentMethod", locale)}</p>
-                          {paymentOptionsLoading ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              {t("common.loading", locale)}
-                            </div>
-                          ) : (
-                            <PaymentMethodSelector
-                              value={selectedPayment}
-                              onChange={setPaymentMethod}
-                              options={paymentOptions}
-                            />
-                          )}
-                        </div>
-                      )}
-
-                      {course.price > 0 && (
-                        <div className="space-y-2 mb-4">
-                          <p className="text-sm font-medium">{t("course.promoTitle", locale)}</p>
-                          <div className="flex gap-2">
-                            <Input
-                              value={promoCode}
-                              onChange={(e) => { setPromoCode(e.target.value); if (promoCodeValid) clearPromo(); }}
-                              placeholder={t("course.promoPlaceholder", locale)}
-                              disabled={promoCodeValid === true}
-                              className="flex-1"
-                            />
-                            {promoCodeValid === true ? (
-                              <Button type="button" variant="outline" onClick={clearPromo}>
-                                {t("course.promoRemove", locale)}
-                              </Button>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={validatePromo}
-                                disabled={promoLoading || !promoCode.trim()}
-                              >
-                                {promoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("course.promoApply", locale)}
-                              </Button>
-                            )}
-                          </div>
-                          {promoCodeValid === true && promoDiscount > 0 && (
-                            <p className="text-xs text-green-600">
-                              {t("course.promoApplied", locale)}: −{formatCurrency(promoDiscount, "RUB", locale)}
-                            </p>
-                          )}
-                          {promoCodeValid === false && promoError && (
-                            <p className="text-xs text-red-600">{promoError}</p>
-                          )}
-                        </div>
-                      )}
-
-                      <Button
-                        className={`w-full bg-blue-700 hover:bg-blue-800 text-white relative overflow-hidden ${course.price === 0 ? 'shadow-lg shadow-blue-500/25' : ''}`}
-                        size="lg"
-                        onClick={handleEnroll}
-                        disabled={enrolling}
-                      >
-                        {enrolling && (
-                          <>
-                            <span className="absolute inset-0 bg-blue-800 animate-pulse" />
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin relative z-10" />
-                          </>
-                        )}
-                        <span className="relative z-10">
-                          {enrolling
-                            ? t("course.loading", locale)
-                            : course.price === 0
-                            ? t("course.enrollFree", locale)
-                            : t("course.enrollPay", locale)}
-                        </span>
-                      </Button>
-                    </div>
-                  )}
-
-                  <div className="mt-4 text-xs text-muted-foreground space-y-1">
-                    <p>✅ {course.totalLessons} {t("course.lessons", locale)}</p>
-                    <p>✅ {course.freeLessons} {t("course.free", locale)}</p>
-                    <p>✅ {course.duration || `${course.totalDuration} ${t("course.min", locale)}`} {t("course.learning", locale)}</p>
-                    {course.hasCertificate && <p>✅ {t("common.certificate", locale)}</p>}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+          </div>
+          {course.image && (
+            <figure className="relative order-first aspect-video overflow-hidden rounded-2xl bg-slate-800 shadow-2xl ring-1 ring-white/20 lg:order-none">
+              <CourseImage
+                src={course.image}
+                alt={course.title}
+                priority
+                sizes="(max-width: 1024px) 100vw, 420px"
+                className="object-cover"
+              />
+            </figure>
+          )}
           </div>
         </div>
       </section>
 
       {/* Содержание курса */}
       <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+          <aside className="order-first lg:col-start-3 lg:row-start-1">
+            <div className="lg:sticky lg:top-20">
+              {/* Карточка записи */}
+              <div className="lg:col-span-1">
+                <Card className="border-0 shadow-xl">
+                  <CardContent className="p-6">
+                    {course.isEnrolled ? (
+                      <div>
+                        <div className="mb-4">
+                          <p className="text-sm text-muted-foreground mb-1">
+                            {t("course.progress", locale)}
+                          </p>
+                          <Progress
+                            value={course.enrollmentProgress}
+                            className="h-3"
+                          />
+                          <p className="text-sm font-semibold mt-1">
+                            {course.enrollmentProgress}%
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                        {continueHref && (
+                          <Button asChild className="w-full bg-blue-700 hover:bg-blue-800 text-white">
+                            <Link href={continueHref}>
+                              <Play className="w-4 h-4 mr-2" />
+                              {course.enrollmentProgress === 0 ? t("course.startLearning", locale) : course.enrollmentProgress === 100 ? t("course.restart", locale) : t("course.continue", locale)}
+                            </Link>
+                          </Button>
+                        )}
+                        {course.enrollmentProgress === 100 && course.hasCertificate && (
+                          <Button asChild variant="outline" className="w-full border-amber-500 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30">
+                            <Link href={`/certificate/${courseId}`}>
+                              <FileCheck className="w-4 h-4 mr-2" />
+                              {t("course.getCertificate", locale)}
+                            </Link>
+                          </Button>
+                        )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="mb-4">
+                          {course.price === 0 ? (
+                            <span className="text-3xl font-bold text-green-600">
+                              {t("course.free", locale)}
+                            </span>
+                          ) : (
+                            <div>
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-bold">
+                                  {formatCurrency(promoCodeValid && promoFinalPrice !== null ? promoFinalPrice : course.price, "RUB", locale)}
+                                </span>
+                                {promoCodeValid && promoFinalPrice !== null && promoFinalPrice < course.price ? (
+                                  <span className="text-lg text-muted-foreground line-through">
+                                    {formatCurrency(course.price, "RUB", locale)}
+                                  </span>
+                                ) : (
+                                  course.oldPrice && (
+                                    <span className="text-lg text-muted-foreground line-through">
+                                      {formatCurrency(course.oldPrice, "RUB", locale)}
+                                    </span>
+                                  )
+                                )}
+                              </div>
+                              {promoCodeValid && promoDiscount > 0 ? (
+                                <Badge className="mt-1 bg-green-100 text-green-700 border-0">
+                                  {t("course.promoApplied", locale)} −{formatCurrency(promoDiscount, "RUB", locale)}
+                                </Badge>
+                              ) : (
+                                course.oldPrice && (
+                                  <Badge className="mt-1 bg-red-100 text-red-700 border-0">
+                                    {t("course.discount", locale)}{" "}
+                                    {Math.round(
+                                      ((course.oldPrice - course.price) /
+                                        course.oldPrice) *
+                                        100
+                                    )}
+                                    %
+                                  </Badge>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {course.price > 0 && (
+                          <div className="space-y-3 mb-4">
+                            <p className="text-sm font-medium">{t("course.paymentMethod", locale)}</p>
+                            {paymentOptionsLoading ? (
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                {t("common.loading", locale)}
+                              </div>
+                            ) : (
+                              <PaymentMethodSelector
+                                value={selectedPayment}
+                                onChange={setPaymentMethod}
+                                options={paymentOptions}
+                              />
+                            )}
+                          </div>
+                        )}
+
+                        {course.price > 0 && (
+                          <div className="space-y-2 mb-4">
+                            <p className="text-sm font-medium">{t("course.promoTitle", locale)}</p>
+                            <div className="flex gap-2">
+                              <Input
+                                value={promoCode}
+                                onChange={(e) => { setPromoCode(e.target.value); if (promoCodeValid) clearPromo(); }}
+                                placeholder={t("course.promoPlaceholder", locale)}
+                                disabled={promoCodeValid === true}
+                                className="flex-1"
+                              />
+                              {promoCodeValid === true ? (
+                                <Button type="button" variant="outline" onClick={clearPromo}>
+                                  {t("course.promoRemove", locale)}
+                                </Button>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={validatePromo}
+                                  disabled={promoLoading || !promoCode.trim()}
+                                >
+                                  {promoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("course.promoApply", locale)}
+                                </Button>
+                              )}
+                            </div>
+                            {promoCodeValid === true && promoDiscount > 0 && (
+                              <p className="text-xs text-green-600">
+                                {t("course.promoApplied", locale)}: −{formatCurrency(promoDiscount, "RUB", locale)}
+                              </p>
+                            )}
+                            {promoCodeValid === false && promoError && (
+                              <p className="text-xs text-red-600">{promoError}</p>
+                            )}
+                          </div>
+                        )}
+
+                        <Button
+                          className={`w-full bg-blue-700 hover:bg-blue-800 text-white relative overflow-hidden ${course.price === 0 ? 'shadow-lg shadow-blue-500/25' : ''}`}
+                          size="lg"
+                          onClick={handleEnroll}
+                          disabled={enrolling}
+                        >
+                          {enrolling && (
+                            <>
+                              <span className="absolute inset-0 bg-blue-800 animate-pulse" />
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin relative z-10" />
+                            </>
+                          )}
+                          <span className="relative z-10">
+                            {enrolling
+                              ? t("course.loading", locale)
+                              : course.price === 0
+                              ? t("course.enrollFree", locale)
+                              : t("course.enrollPay", locale)}
+                          </span>
+                        </Button>
+                      </div>
+                    )}
+
+                    <div className="mt-4 text-xs text-muted-foreground space-y-1">
+                    <p>✅ {course.totalLessons} {t("course.lessons", locale)}</p>
+                    {course.freeLessons > 0 && (
+                      <p>✅ {t("course.freeLessonsCount", locale).replace("{{count}}", String(course.freeLessons))}</p>
+                    )}
+                      <p>✅ {course.duration || `${course.totalDuration} ${t("course.min", locale)}`} {t("course.learning", locale)}</p>
+                      {course.hasCertificate && <p>✅ {t("common.certificate", locale)}</p>}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </aside>
+          <div className="space-y-8 lg:col-span-2 lg:col-start-1 lg:row-start-1">
             {/* Чему вы научитесь */}
             {whatYouLearn.length > 0 && (
               <div>

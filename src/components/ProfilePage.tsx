@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useEffect, useMemo, useState } from "react";
@@ -667,16 +668,7 @@ export function ProfilePage() {
                 return (
                   <Card
                     key={enrollment.id}
-                    role="button"
-                    tabIndex={0}
-                    className="cursor-pointer hover:shadow-md transition-shadow border-0 shadow-sm"
-                    onClick={() => router.push(`/course/${enrollment.course.id}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        router.push(`/course/${enrollment.course.id}`);
-                      }
-                    }}
+                    className="relative border-0 shadow-sm transition-shadow has-[.card-link:hover]:shadow-md has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-ring"
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
@@ -684,8 +676,13 @@ export function ProfilePage() {
                           {isCompleted ? <CheckCircle2 className="w-6 h-6" /> : <BookOpen className="w-6 h-6" />}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-sm truncate">
-                            {enrollment.course.title}
+                          <h3 className="font-semibold text-sm">
+                            <Link
+                              href={`/course/${enrollment.course.id}`}
+                              className="card-link block truncate after:absolute after:inset-0 focus-visible:outline-none"
+                            >
+                              {enrollment.course.title}
+                            </Link>
                           </h3>
                           <Badge variant="outline" className="text-[10px] mt-1">
                             {t(levelLabels[enrollment.course.level] || enrollment.course.level, locale)}
@@ -695,7 +692,14 @@ export function ProfilePage() {
                               <span>{t("profile.courseProgress", locale)}</span>
                               <span className={isCompleted ? "text-green-600 font-medium" : ""}>{enrollment.progress}%</span>
                             </div>
-                            <div className="h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                            <div
+                              className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+                              role="progressbar"
+                              aria-valuenow={enrollment.progress}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={t("profile.courseProgress", locale)}
+                            >
                               <div
                                 className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
                                 style={{ width: `${enrollment.progress}%` }}
@@ -715,12 +719,10 @@ export function ProfilePage() {
                               </Badge>
                             )}
                             <button
-                              className="ml-auto p-1 rounded hover:bg-muted transition-colors"
+                              type="button"
+                              className="relative z-10 ml-auto rounded p-1 hover:bg-muted transition-colors"
                               aria-label={isFavorite(enrollment.course.id) ? t("profile.removeFromFavorites", locale) : t("profile.addToFavorites", locale)}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleFavorite(enrollment.course.id);
-                              }}
+                              onClick={() => toggleFavorite(enrollment.course.id)}
                             >
                               {isFavorite(enrollment.course.id) ? (
                                 <BookmarkCheck className="w-4 h-4 text-blue-600" />
@@ -780,28 +782,34 @@ export function ProfilePage() {
                 return (
                   <Card
                     key={courseId}
-                    role="button"
-                    tabIndex={0}
-                    className="cursor-pointer hover:shadow-md transition-shadow border-0 shadow-sm"
-                    onClick={() => !isLoading && router.push(`/course/${courseId}`)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!isLoading) router.push(`/course/${courseId}`); } }}
+                    className="relative border-0 shadow-sm transition-shadow has-[.card-link:hover]:shadow-md has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-ring"
                   >
                     <CardContent className="p-4 flex items-center gap-3">
                       <div className="w-10 h-10 bg-linear-to-br from-blue-500 to-violet-600 rounded-lg flex items-center justify-center text-white shrink-0">
                         <BookmarkCheck className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-sm truncate">
-                          {isLoading ? t("profile.loading", locale) : title || t("profile.courseNotFound", locale)}
+                        <h3 className="font-semibold text-sm">
+                          {title ? (
+                            <Link
+                              href={`/course/${courseId}`}
+                              className="card-link block truncate after:absolute after:inset-0 focus-visible:outline-none"
+                            >
+                              {title}
+                            </Link>
+                          ) : (
+                            <span className="block truncate">
+                              {isLoading ? t("profile.loading", locale) : t("profile.courseNotFound", locale)}
+                            </span>
+                          )}
                         </h3>
                         <p className="text-xs text-muted-foreground">{t("profile.fromBookmarks", locale)}</p>
                       </div>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-red-500 hover:text-red-700"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        className="relative z-10 text-red-500 hover:text-red-700"
+                        onClick={() => {
                           toggleFavorite(courseId);
                           toast.success(t("profile.bookmarkRemoved", locale));
                         }}

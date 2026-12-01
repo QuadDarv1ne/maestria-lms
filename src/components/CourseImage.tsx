@@ -9,6 +9,9 @@ interface CourseImageProps {
   alt: string;
   className?: string;
   loading?: "lazy" | "eager";
+  /** Above-the-fold cover: high fetch priority, never lazy. */
+  priority?: boolean;
+  sizes?: string;
 }
 
 export function CourseImage({
@@ -16,6 +19,8 @@ export function CourseImage({
   alt,
   className = "",
   loading = "lazy",
+  priority = false,
+  sizes = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw",
 }: CourseImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -33,8 +38,9 @@ export function CourseImage({
       alt={alt}
       fill
       className={className}
-      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-      loading={loading}
+      sizes={sizes}
+      priority={priority}
+      loading={priority ? "eager" : loading}
       unoptimized={isVectorImage(finalSrc)}
       onError={() => setFailed(true)}
     />

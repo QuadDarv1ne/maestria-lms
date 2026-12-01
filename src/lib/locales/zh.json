@@ -943,6 +943,7 @@
   "course.continue": "继续学习",
   "course.getCertificate": "获取证书",
   "course.free": "免费",
+  "course.freeLessonsCount": "{{count}} 节免费课",
   "course.discount": "折扣",
   "course.loading": "加载中...",
   "course.enrollFree": "免费报名",

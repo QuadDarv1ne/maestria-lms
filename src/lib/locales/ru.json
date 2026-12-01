@@ -942,6 +942,7 @@
   "course.continue": "Продолжить обучение",
   "course.getCertificate": "Получить сертификат",
   "course.free": "Бесплатно",
+  "course.freeLessonsCount": "{{count}} бесплатных уроков",
   "course.discount": "Скидка",
   "course.loading": "Загрузка...",
   "course.enrollFree": "Записаться бесплатно",
