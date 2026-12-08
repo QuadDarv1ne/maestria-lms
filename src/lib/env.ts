@@ -276,7 +276,10 @@ export const env = {
   validate(): void {
     if (!this.isProduction) return;
 
-    const required = ["DATABASE_URL"];
+    // Turso mode (serverless deploys): TURSO_DATABASE_URL replaces DATABASE_URL.
+    const required = process.env.TURSO_DATABASE_URL
+      ? ["TURSO_DATABASE_URL"]
+      : ["DATABASE_URL"];
     const optional = ["NEXTAUTH_SECRET", "RESEND_API_KEY", "REDIS_URL"];
 
     for (const key of required) {

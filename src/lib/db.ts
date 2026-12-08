@@ -5,6 +5,7 @@ import {
   describeUnrunnableProvider,
   type DatabaseProvider,
 } from "@/lib/db-provider";
+import type { SqlDriverAdapterFactory } from "@prisma/driver-adapter-utils";
 import { types as nodeTypes } from "node:util";
 import path from "node:path";
 
@@ -85,6 +86,26 @@ async function loadAdapter<T>(
 }
 
 /**
+ * Turso (libSQL over HTTP) adapter for serverless deployments.
+ *
+ * Vercel/Netlify functions cannot write to a local SQLite file, so when
+ * TURSO_DATABASE_URL is set the client targets the remote libSQL database via
+ * @prisma/adapter-libsql. DATABASE_URL is not required in this mode — the Turso
+ * URL fully replaces it (same rule as migrations: one source of truth).
+ */
+async function createTursoAdapter(url: string, authToken?: string) {
+  const { PrismaLibSql } = await loadAdapter(
+    "@prisma/adapter-libsql",
+    "sqlite",
+    () => import("@prisma/adapter-libsql"),
+  );
+  // The libsql adapter ships its own bundled @prisma/driver-adapter-utils types;
+  // a newer local copy is structurally incompatible, so cast through unknown
+  // (same approach star-courier-rpg uses with pinned adapter versions).
+  return new PrismaLibSql({ url, authToken }) as unknown as SqlDriverAdapterFactory;
+}
+
+/**
  * Create the appropriate Prisma driver adapter based on the database provider.
  * Prisma 7 requires driver adapters for all providers.
  * Uses dynamic imports to avoid loading unnecessary native modules.
@@ -139,9 +160,24 @@ let prismaClient: PrismaClient | undefined;
 let clientPromise: Promise<PrismaClient> | undefined;
 
 async function createPrismaClient(): Promise<PrismaClient> {
-  const provider = getDatabaseProvider();
-  const databaseUrl = env.databaseUrl;
-  const adapter = await createAdapter(provider, databaseUrl);
+  // Turso mode: TURSO_DATABASE_URL set → remote libSQL, DATABASE_URL not needed.
+  const tursoUrl = process.env.TURSO_DATABASE_URL;
+  let provider: DatabaseProvider;
+  let databaseUrl: string;
+  let adapter: SqlDriverAdapterFactory;
+
+  if (tursoUrl) {
+    provider = "sqlite";
+    databaseUrl = tursoUrl;
+    adapter = await createTursoAdapter(
+      tursoUrl,
+      process.env.TURSO_AUTH_TOKEN,
+    );
+  } else {
+    provider = getDatabaseProvider();
+    databaseUrl = env.databaseUrl;
+    adapter = await createAdapter(provider, databaseUrl);
+  }
 
   const client = new PrismaClient({
     adapter,
