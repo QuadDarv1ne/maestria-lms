@@ -340,5 +340,3 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Re-export for legacy callers.
-export { getClientIp };
