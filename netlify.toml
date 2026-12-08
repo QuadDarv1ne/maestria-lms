@@ -14,8 +14,7 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Explicit runtime plugin: auto-detection is not reliable for projects that
-# define their own build command, and without it the deploy ships only static
-# output (every route 404s, no serverless functions are created).
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
+# Next.js runtime plugin (@netlify/plugin-nextjs) is pinned in
+# devDependencies, so Netlify uses the project copy instead of installing a
+# separate one. Without it the deploy ships only static output (every route
+# 404s, no serverless functions are created).
