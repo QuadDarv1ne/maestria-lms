@@ -14,7 +14,8 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Next.js runtime plugin (@netlify/plugin-nextjs) is pinned in
-# devDependencies, so Netlify uses the project copy instead of installing a
-# separate one. Without it the deploy ships only static output (every route
-# 404s, no serverless functions are created).
+# Next.js runtime plugin. It is pinned in devDependencies, so Netlify uses the
+# project copy instead of installing a separate one. Without it the deploy
+# ships only the raw .next output (every route 404s, no functions are created).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
