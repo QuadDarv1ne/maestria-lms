@@ -79,3 +79,6 @@ screenshots/
 
 # Generated FOS/AUP academic documents (local, not part of the LMS codebase)
 documents_fos_aup/ 
+
+# Local Netlify folder
+.netlify

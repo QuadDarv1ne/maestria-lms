@@ -111,6 +111,7 @@
     "lightningcss-linux-x64-musl": "1.30.2"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "5.16.9",
     "@prisma/adapter-libsql": "^7.10.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
