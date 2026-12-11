@@ -99,13 +99,6 @@ function buildContext(req: NextRequest, rawBody: string, providerName: string): 
   };
 }
 
-// ─── Helper: extract client IP for legacy path (where we don't have ctx) ────
-function getClientIp(req: NextRequest): string | undefined {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return undefined;
-}
-
 // ─── POST handler ───────────────────────────────────────────────────────────
 
 const checkWebhookRateLimit = rateLimit("webhook", { windowMs: 60_000, maxRequests: 100 });
@@ -339,6 +332,3 @@ export async function POST(request: NextRequest) {
     return handleApiError(error, { route: "payments/webhook" });
   }
 }
-
-// Re-export for legacy callers.
-export { getClientIp };

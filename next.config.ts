@@ -62,7 +62,7 @@ const standaloneTraceIncludes = {
     "node_modules/jiti",
     "node_modules/dotenv",
   ],
-} as const;
+};
 
 /** Trim accidental whole-repo tracing on serverless (dynamic SQLite paths, etc.). */
 const serverlessTraceExcludes = {
@@ -81,7 +81,7 @@ const serverlessTraceExcludes = {
     "node_modules/webpack/**",
     "node_modules/prisma/build/**",
   ],
-} as const;
+};
 
 const nextConfig: NextConfig = {
   ...(useStandaloneOutput ? { output: "standalone" as const } : {}),
