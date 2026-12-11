@@ -5,6 +5,10 @@ import {
   describeUnrunnableProvider,
   type DatabaseProvider,
 } from "@/lib/db-provider";
+import {
+  isLibsqlDatabaseUrl,
+  resolvePrimaryDatabaseUrl,
+} from "@/lib/database-connection";
 import type { SqlDriverAdapterFactory } from "@prisma/driver-adapter-utils";
 import { types as nodeTypes } from "node:util";
 import path from "node:path";
@@ -50,7 +54,7 @@ function normalizeSqliteUrl(url: string): string {
  */
 export function getDatabaseProvider(): DatabaseProvider {
   return resolveDatabaseProvider({
-    url: process.env.DATABASE_URL,
+    url: resolvePrimaryDatabaseUrl(),
     declared: process.env.DATABASE_PROVIDER,
   }).provider;
 }
@@ -159,9 +163,23 @@ let prismaClient: PrismaClient | undefined;
 // their own adapter/client, otherwise the loser is leaked and never closed.
 let clientPromise: Promise<PrismaClient> | undefined;
 
+function assertRunnableOnServerless(provider: DatabaseProvider, databaseUrl: string): void {
+  if (process.env.VERCEL !== "1") return;
+  if (isLibsqlDatabaseUrl(databaseUrl)) return;
+  if (provider === "postgresql") return;
+  if (provider === "sqlite" && databaseUrl.startsWith("file:")) {
+    throw new Error(
+      "SQLite file databases cannot run on Vercel. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN " +
+        "(see .env.example) or point DATABASE_URL at PostgreSQL.",
+    );
+  }
+}
+
 async function createPrismaClient(): Promise<PrismaClient> {
-  // Turso mode: TURSO_DATABASE_URL set → remote libSQL, DATABASE_URL not needed.
-  const tursoUrl = process.env.TURSO_DATABASE_URL;
+  // Turso mode: TURSO_DATABASE_URL or libsql:// DATABASE_URL → remote libSQL over HTTP.
+  const primaryUrl = resolvePrimaryDatabaseUrl();
+  const tursoUrl =
+    primaryUrl && isLibsqlDatabaseUrl(primaryUrl) ? primaryUrl : undefined;
   let provider: DatabaseProvider;
   let databaseUrl: string;
   let adapter: SqlDriverAdapterFactory;
@@ -176,6 +194,7 @@ async function createPrismaClient(): Promise<PrismaClient> {
   } else {
     provider = getDatabaseProvider();
     databaseUrl = env.databaseUrl;
+    assertRunnableOnServerless(provider, databaseUrl);
     adapter = await createAdapter(provider, databaseUrl);
   }
 

@@ -232,6 +232,9 @@ function detectProvider(databaseUrl) {
   if (!databaseUrl) return null;
   const url = databaseUrl.toLowerCase();
 
+  if (url.startsWith("libsql:")) {
+    return "sqlite";
+  }
   if (
     url.startsWith("file:") ||
     url.endsWith(".db") ||

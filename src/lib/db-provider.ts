@@ -31,6 +31,9 @@ const PROVIDER_ALIASES: Record<string, DatabaseProvider> = {
 export function detectProviderFromUrl(url: string | undefined | null): DatabaseProvider | null {
   if (!url) return null;
   const lower = url.trim().toLowerCase();
+  if (lower.startsWith("libsql:")) {
+    return "sqlite";
+  }
   if (
     lower.startsWith("file:") ||
     lower.endsWith(".db") ||
@@ -98,7 +101,8 @@ export interface ProviderCapability {
 export const PROVIDER_CAPABILITIES: Record<DatabaseProvider, ProviderCapability> = {
   sqlite: {
     status: "runnable",
-    detail: "Prisma with @prisma/adapter-better-sqlite3 (local development)",
+    detail:
+      "Prisma with @prisma/adapter-better-sqlite3 (local file) or @prisma/adapter-libsql (Turso)",
   },
   postgresql: {
     status: "runnable",

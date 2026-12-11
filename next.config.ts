@@ -50,10 +50,18 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Only affects `next dev`; the production build ignores it.
   allowedDevOrigins: collectDevOrigins(),
+  serverExternalPackages: [
+    "@prisma/adapter-libsql",
+    "@libsql/client",
+    "libsql",
+  ],
   outputFileTracingIncludes: {
     "/": [
       "node_modules/prisma",
       "node_modules/@prisma",
+      "node_modules/@prisma/adapter-libsql",
+      "node_modules/@libsql",
+      "node_modules/libsql",
       "node_modules/jiti",
       "node_modules/dotenv",
     ],

@@ -8,7 +8,16 @@ describe("env.validate", () => {
   beforeEach(() => {
     // Clear all test-related env vars
     for (const key of Object.keys(process.env)) {
-      if (key.startsWith("NEXT_PUBLIC_") || key === "DATABASE_URL" || key === "NEXTAUTH_SECRET" || key === "RESEND_API_KEY" || key === "REDIS_URL" || key === "NODE_ENV") {
+      if (
+        key.startsWith("NEXT_PUBLIC_") ||
+        key === "DATABASE_URL" ||
+        key === "TURSO_DATABASE_URL" ||
+        key === "TURSO_AUTH_TOKEN" ||
+        key === "NEXTAUTH_SECRET" ||
+        key === "RESEND_API_KEY" ||
+        key === "REDIS_URL" ||
+        key === "NODE_ENV"
+      ) {
         delete (process.env as Record<string, string | undefined>)[key];
       }
     }
@@ -25,7 +34,7 @@ describe("env.validate", () => {
     vi.restoreAllMocks();
   });
 
-  it("warns for missing required environment variables in production", () => {
+  it("requires DATABASE_URL in production unless Turso is configured", () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
@@ -35,4 +44,21 @@ describe("env.validate", () => {
       expect.stringContaining("Missing required environment variable in production: DATABASE_URL"),
     );
   });
+
+  it("accepts TURSO_DATABASE_URL instead of DATABASE_URL in production", () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    (process.env as Record<string, string | undefined>).TURSO_DATABASE_URL =
+      "libsql://db-name-org.turso.io";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    env.validate();
+
+    expect(warnSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining("Missing required environment variable in production: DATABASE_URL"),
+    );
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("TURSO_AUTH_TOKEN is missing"),
+    );
+  });
+
 });

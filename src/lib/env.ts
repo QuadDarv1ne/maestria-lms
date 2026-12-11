@@ -1,4 +1,5 @@
 import { resolveDatabaseProvider } from "@/lib/db-provider";
+import { resolvePrimaryDatabaseUrl } from "@/lib/database-connection";
 import { parseAdminIpEnforcement, type AdminIpEnforcement } from "@/lib/admin-ip-allowlist";
 
 /**
@@ -42,7 +43,15 @@ export const env = {
   },
 
   get databaseUrl(): string {
-    return cached("databaseUrl", () => getRequiredEnv("DATABASE_URL"));
+    return cached("databaseUrl", () => {
+      const url = resolvePrimaryDatabaseUrl();
+      if (!url) {
+        throw new Error(
+          "Missing required environment variable: set TURSO_DATABASE_URL or DATABASE_URL",
+        );
+      }
+      return url;
+    });
   },
 
   get nextAuthSecret(): string | undefined {
@@ -243,7 +252,7 @@ export const env = {
     // detection for every consumer, including the Prisma client factory.
     return cached("databaseProvider", () =>
       resolveDatabaseProvider({
-        url: process.env.DATABASE_URL,
+        url: resolvePrimaryDatabaseUrl(),
         declared: process.env.DATABASE_PROVIDER,
       }).provider,
     );
@@ -286,6 +295,12 @@ export const env = {
       if (!process.env[key]) {
         warn(`Missing required environment variable in production: ${key}`);
       }
+    }
+
+    if (process.env.TURSO_DATABASE_URL && !process.env.TURSO_AUTH_TOKEN) {
+      warn(
+        "TURSO_DATABASE_URL is set but TURSO_AUTH_TOKEN is missing — Turso HTTP requests will fail at runtime",
+      );
     }
 
     for (const key of optional) {
