@@ -46,8 +46,13 @@ function isPrivateIPv4(address: string): boolean {
   );
 }
 
+// Standalone is for Docker/Amvera (node .next/standalone/server.js). On Vercel it
+// inflates the deployment manifest into dozens of Serverless Functions and hits
+// the Hobby plan limit (12 functions per deployment).
+const useStandaloneOutput = !process.env.VERCEL;
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(useStandaloneOutput ? { output: "standalone" as const } : {}),
   // Only affects `next dev`; the production build ignores it.
   allowedDevOrigins: collectDevOrigins(),
   serverExternalPackages: [

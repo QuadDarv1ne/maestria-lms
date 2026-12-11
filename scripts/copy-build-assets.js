@@ -22,6 +22,11 @@ function copyDir(src, dest) {
   }
 }
 
+if (process.env.VERCEL) {
+  console.log("Skipping standalone asset copy on Vercel.");
+  process.exit(0);
+}
+
 const standaloneDir = join(NEXT_DIR, "standalone");
 mkdirSync(join(standaloneDir, ".next"), { recursive: true });
 
