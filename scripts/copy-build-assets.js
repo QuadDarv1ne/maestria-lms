@@ -22,6 +22,15 @@ function copyDir(src, dest) {
   }
 }
 
+if (
+  process.env.VERCEL ||
+  process.env.NETLIFY === "true" ||
+  process.env.NETLIFY_DEV === "true"
+) {
+  console.log("Skipping standalone asset copy on Vercel/Netlify.");
+  process.exit(0);
+}
+
 const standaloneDir = join(NEXT_DIR, "standalone");
 mkdirSync(join(standaloneDir, ".next"), { recursive: true });
 

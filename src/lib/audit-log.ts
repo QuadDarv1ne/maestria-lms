@@ -240,7 +240,8 @@ export async function listAuditLogs(
   }
 
   if (filters.search) {
-    const insensitive = process.env.DATABASE_URL?.startsWith("postgres") ?? false;
+    const dbUrl = process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL;
+    const insensitive = dbUrl?.startsWith("postgres") ?? false;
     const contains = insensitive
       ? { contains: filters.search, mode: "insensitive" as const }
       : { contains: filters.search };

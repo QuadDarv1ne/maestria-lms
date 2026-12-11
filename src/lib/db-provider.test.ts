@@ -17,6 +17,7 @@ const urlCases: Array<[string, DatabaseProvider]> = [
   ["file:./prisma/dev.db", "sqlite"],
   ["file:/data/app.db", "sqlite"],
   ["/data/app.sqlite", "sqlite"],
+  ["libsql://host/db", "sqlite"],
 ];
 
 describe("database provider resolution", () => {
@@ -31,7 +32,6 @@ describe("database provider resolution", () => {
       expect(detectProviderFromUrl(undefined)).toBeNull();
       expect(detectProviderFromUrl(null)).toBeNull();
       expect(detectProviderFromUrl("")).toBeNull();
-      expect(detectProviderFromUrl("libsql://host/db")).toBeNull();
     });
   });
 
@@ -70,8 +70,8 @@ describe("database provider resolution", () => {
         source: "env",
       });
       expect(resolveDatabaseProvider({ url: "libsql://host/db", declared: "postgres" })).toEqual({
-        provider: "postgresql",
-        source: "env",
+        provider: "sqlite",
+        source: "url",
       });
     });
 

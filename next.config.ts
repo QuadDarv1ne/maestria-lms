@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import os from "node:os";
+import { isManagedServerlessHost } from "./src/lib/managed-serverless-host";
 
 // Security headers are set in next.config.ts with fine-grained control
 // (different rules for API routes, static assets, etc.)
@@ -46,18 +47,54 @@ function isPrivateIPv4(address: string): boolean {
   );
 }
 
+// Standalone is for Docker/Amvera (node .next/standalone/server.js). On Vercel and
+// Netlify it balloons the serverless handler past platform limits (Vercel function
+// count, Netlify 250 MB function cap).
+const useStandaloneOutput = !isManagedServerlessHost();
+
+const standaloneTraceIncludes = {
+  "/": [
+    "node_modules/prisma",
+    "node_modules/@prisma",
+    "node_modules/@prisma/adapter-libsql",
+    "node_modules/@libsql",
+    "node_modules/libsql",
+    "node_modules/jiti",
+    "node_modules/dotenv",
+  ],
+};
+
+/** Trim accidental whole-repo tracing on serverless (dynamic SQLite paths, etc.). */
+const serverlessTraceExcludes = {
+  "*": [
+    "img/**",
+    "docs/**",
+    "patch-extract/**",
+    "scripts/**",
+    "coverage/**",
+    "playwright-report/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "node_modules/@swc/**",
+    "node_modules/@esbuild/**",
+    "node_modules/typescript/**",
+    "node_modules/webpack/**",
+    "node_modules/prisma/build/**",
+  ],
+};
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(useStandaloneOutput ? { output: "standalone" as const } : {}),
   // Only affects `next dev`; the production build ignores it.
   allowedDevOrigins: collectDevOrigins(),
-  outputFileTracingIncludes: {
-    "/": [
-      "node_modules/prisma",
-      "node_modules/@prisma",
-      "node_modules/jiti",
-      "node_modules/dotenv",
-    ],
-  },
+  serverExternalPackages: [
+    "@prisma/adapter-libsql",
+    "@libsql/client",
+    "libsql",
+  ],
+  ...(useStandaloneOutput
+    ? { outputFileTracingIncludes: standaloneTraceIncludes }
+    : { outputFileTracingExcludes: serverlessTraceExcludes }),
   turbopack: {
     ignoreIssue: [
       {

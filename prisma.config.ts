@@ -8,6 +8,8 @@ import "dotenv/config";
 // Provide a fallback for build-time operations (e.g., prisma generate)
 // so the Docker build doesn't fail when DATABASE_URL is not yet set.
 const databaseUrl = (() => {
+  const turso = process.env.TURSO_DATABASE_URL?.trim();
+  if (turso) return turso;
   try {
     const raw = env("DATABASE_URL");
     return raw;

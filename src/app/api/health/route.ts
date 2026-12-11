@@ -5,6 +5,10 @@ import { getRedisClient } from "@/lib/redis";
 import { log } from "@/lib/logger";
 import { env } from "@/lib/env";
 import { resolveDatabaseProvider } from "@/lib/db-provider";
+import {
+  resolvePrimaryDatabaseUrl,
+  usesTursoConnection,
+} from "@/lib/database-connection";
 import { isS3Available } from "@/lib/s3";
 
 export const runtime = "nodejs";
@@ -22,6 +26,7 @@ interface HealthCheckResult {
       provider: string;
       providerSource: "url" | "env" | "default";
       urlConfigured: boolean;
+      transport?: string;
     };
     cache: { status: string; responseTime: number };
     storage: { status: string; configured: boolean };
@@ -40,8 +45,9 @@ export async function GET() {
   try {
     // Reported alongside the probe result so a deployment can distinguish
     // "no DATABASE_URL" from "the URL points somewhere unreachable".
+    const connectionUrl = resolvePrimaryDatabaseUrl();
     const providerInfo = resolveDatabaseProvider({
-      url: process.env.DATABASE_URL,
+      url: connectionUrl,
       declared: process.env.DATABASE_PROVIDER,
     });
     const result: HealthCheckResult = {
@@ -56,7 +62,8 @@ export async function GET() {
           responseTime: 0,
           provider: providerInfo.provider,
           providerSource: providerInfo.source,
-          urlConfigured: Boolean(process.env.DATABASE_URL),
+          urlConfigured: Boolean(connectionUrl),
+          transport: usesTursoConnection() ? "turso" : providerInfo.provider,
         },
         cache: { status: "unknown", responseTime: 0 },
         storage: { status: "unknown", configured: isS3Available() },
