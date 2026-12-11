@@ -1,0 +1,21 @@
+# Maestria LMS deployment on Netlify (https://netlify.com).
+# Next.js SSR and Route Handlers run through the official Next.js runtime
+# (@netlify/plugin-nextjs) on Netlify Functions.
+# Environment variables are set in the dashboard (Site settings → Environment
+# variables): TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, NEXTAUTH_SECRET,
+# NEXTAUTH_URL, NEXT_PUBLIC_SITE_URL.
+
+[build]
+  # Turso schema is applied before the build: the script is idempotent
+  # (tracked in _prisma_migrations) and skips without TURSO_DATABASE_URL.
+  command = "prisma generate && npm run db:turso:migrate && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Next.js runtime plugin. It is pinned in devDependencies, so Netlify uses the
+# project copy instead of installing a separate one. Without it the deploy
+# ships only the raw .next output (every route 404s, no functions are created).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

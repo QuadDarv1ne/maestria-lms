@@ -22,8 +22,12 @@ function copyDir(src, dest) {
   }
 }
 
-if (process.env.VERCEL) {
-  console.log("Skipping standalone asset copy on Vercel.");
+if (
+  process.env.VERCEL ||
+  process.env.NETLIFY === "true" ||
+  process.env.NETLIFY_DEV === "true"
+) {
+  console.log("Skipping standalone asset copy on Vercel/Netlify.");
   process.exit(0);
 }
 

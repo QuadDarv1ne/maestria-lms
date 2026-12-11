@@ -12,6 +12,7 @@ import {
 import type { SqlDriverAdapterFactory } from "@prisma/driver-adapter-utils";
 import { types as nodeTypes } from "node:util";
 import path from "node:path";
+import { isManagedServerlessHost } from "@/lib/managed-serverless-host";
 
 export type { DatabaseProvider };
 
@@ -164,13 +165,13 @@ let prismaClient: PrismaClient | undefined;
 let clientPromise: Promise<PrismaClient> | undefined;
 
 function assertRunnableOnServerless(provider: DatabaseProvider, databaseUrl: string): void {
-  if (process.env.VERCEL !== "1") return;
+  if (!isManagedServerlessHost()) return;
   if (isLibsqlDatabaseUrl(databaseUrl)) return;
   if (provider === "postgresql") return;
   if (provider === "sqlite" && databaseUrl.startsWith("file:")) {
     throw new Error(
-      "SQLite file databases cannot run on Vercel. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN " +
-        "(see .env.example) or point DATABASE_URL at PostgreSQL.",
+      "SQLite file databases cannot run on Vercel or Netlify. Set TURSO_DATABASE_URL and " +
+        "TURSO_AUTH_TOKEN (see .env.example) or point DATABASE_URL at PostgreSQL.",
     );
   }
 }
