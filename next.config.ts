@@ -75,6 +75,16 @@ const serverlessTraceExcludes = {
     "playwright-report/**",
     "**/*.test.ts",
     "**/*.test.tsx",
+    // Heavy static assets are served by the CDN, never read by the lambda.
+    // Broad dynamic-FS tracing pulls them in anyway; without these excludes
+    // the Netlify single server handler busts its 250 MB function limit.
+    "public/uploads/**",
+    "public/courses/**",
+    "tilda/**",
+    "package-lock.json",
+    "tsconfig.tsbuildinfo",
+    "prisma/data.db",
+    "maestria-payments-patch.zip",
     // NOTE: @swc/helpers must stay in the trace — the Next.js runtime itself
     // (node-environment-extensions/console) requires it at lambda cold start,
     // and without it every serverless function dies with
