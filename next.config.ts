@@ -75,7 +75,10 @@ const serverlessTraceExcludes = {
     "playwright-report/**",
     "**/*.test.ts",
     "**/*.test.tsx",
-    "node_modules/@swc/**",
+    // NOTE: @swc/helpers must stay in the trace — the Next.js runtime itself
+    // (node-environment-extensions/console) requires it at lambda cold start,
+    // and without it every serverless function dies with
+    // "Cannot find module '@swc/helpers/_/_interop_require_default'".
     "node_modules/@esbuild/**",
     "node_modules/typescript/**",
     "node_modules/webpack/**",
