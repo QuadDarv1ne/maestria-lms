@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { CatalogSkeleton } from "@/components/skeletons/CatalogSkeleton";
@@ -39,6 +40,7 @@ import {
 } from "@/components/ui/pagination";
 
 export function CatalogPage() {
+  const searchParams = useSearchParams();
   const courseFilters = useAppStore((s) => s.courseFilters);
   const setCourseFilters = useAppStore((s) => s.setCourseFilters);
   const locale = useAppStore((s) => s.locale);
@@ -51,6 +53,26 @@ export function CatalogPage() {
   const [searchInput, setSearchInput] = useState(courseFilters.search);
   const [showFilters, setShowFilters] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [appliedQuery, setAppliedQuery] = useState("");
+
+  // Links such as /catalog?category=python set the filters, including when opened in a new tab.
+  const queryKey = searchParams.toString();
+  const queryCategory = searchParams.get("category") ?? "";
+  const queryLevel = searchParams.get("level") ?? "";
+  const querySearch = searchParams.get("q") ?? "";
+  const queryFree = searchParams.get("free") === "1";
+  if (queryKey !== appliedQuery && (queryCategory || queryLevel || querySearch || queryFree)) {
+    setAppliedQuery(queryKey);
+    setSearchInput(querySearch);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setCourseFilters({
+      category: queryCategory,
+      level: queryLevel,
+      search: querySearch,
+      freeOnly: queryFree,
+      sortBy: "popular",
+    });
+  }
 
   // Sync search input when store filter changes externally (e.g. from HomePage)
   useEffect(() => {

@@ -943,6 +943,7 @@
   "course.continue": "Continue Learning",
   "course.getCertificate": "Get Certificate",
   "course.free": "Free",
+  "course.freeLessonsCount": "{{count}} free lessons",
   "course.discount": "Discount",
   "course.loading": "Loading...",
   "course.enrollFree": "Enroll for Free",
