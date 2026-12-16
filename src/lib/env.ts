@@ -19,12 +19,6 @@ function cached<T>(key: string, compute: () => T): T {
   return value;
 }
 
-function getRequiredEnv(key: string): string {
-  const value = process.env[key];
-  if (!value) throw new Error(`Missing required environment variable: ${key}`);
-  return value;
-}
-
 function warn(message: string): void {
   if (typeof console !== "undefined" && typeof console.warn === "function") {
     console.warn(`[env] ${message}`);

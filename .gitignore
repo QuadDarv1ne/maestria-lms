@@ -85,3 +85,4 @@ documents_fos_aup/
 
 # Временные файлы агентов / отладки Tilda MCP
 .tilda_tmp/
+scripts/__pycache__/
