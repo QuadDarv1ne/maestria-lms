@@ -82,3 +82,6 @@ documents_fos_aup/
 
 # Local Netlify CLI state (site link, cached plugins)
 .netlify
+
+# Временные файлы агентов / отладки Tilda MCP
+.tilda_tmp/

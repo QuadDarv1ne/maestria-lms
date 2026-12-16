@@ -1,4 +1,4 @@
-"""Deploy study materials to Tilda via MCP (project 3942077)."""
+"""Публикация учебных материалов на Tilda (MCP, проект school-maestro7it.ru)."""
 from __future__ import annotations
 
 import base64
@@ -16,22 +16,21 @@ ROOT = Path(__file__).resolve().parents[1]
 MATERIALS = ROOT / "tilda" / "materials"
 PROJECT_ID = 3942077
 CATALOG_PAGE_ID = 476460209
+HTML_EMBED_TPLID = 131  # блок «HTML-код» (код T123), не tplid 123 (SoundCloud)
 MANIFEST = json.loads((MATERIALS / "manifest.json").read_text(encoding="utf-8"))
 PDF_URLS_PATH = MATERIALS / "pdf-urls.json"
 _RID = 0
 
 
-def load_pdf_url_overrides() -> dict[str, str]:
-    if not PDF_URLS_PATH.is_file():
-        return {}
-    data = json.loads(PDF_URLS_PATH.read_text(encoding="utf-8"))
-    return {k: v.strip() for k, v in data.items() if isinstance(v, str) and v.strip()}
-
-
-def github_raw_pdf_urls(github_ref: str = "main") -> dict[str, str]:
+def load_pdf_urls() -> dict[str, str]:
+    if PDF_URLS_PATH.is_file():
+        data = json.loads(PDF_URLS_PATH.read_text(encoding="utf-8"))
+        urls = {k: v.strip() for k, v in data.items() if isinstance(v, str) and v.strip()}
+        if urls:
+            return urls
     base = (
-        "https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/"
-        f"{github_ref}/tilda/materials/pdf/{{slug}}.pdf"
+        "https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main"
+        "/tilda/materials/pdf/{slug}.pdf"
     )
     return {item["slug"]: base.format(slug=item["slug"]) for item in MANIFEST["items"]}
 
@@ -50,24 +49,28 @@ def mcp_call(token: str, payload: dict) -> dict:
         tf.write(json.dumps(payload, ensure_ascii=False))
         tmp = tf.name
     try:
-        cmd = [
-            "curl.exe",
-            "-sS",
-            "-m",
-            "120",
-            "-X",
-            "POST",
-            URL,
-            "-H",
-            f"Authorization: Bearer {token}",
-            "-H",
-            "MCP-Protocol-Version: 2025-11-25",
-            "-H",
-            "Content-Type: application/json",
-            "--data-binary",
-            f"@{tmp}",
-        ]
-        out = subprocess.check_output(cmd, text=True, encoding="utf-8", errors="replace")
+        out = subprocess.check_output(
+            [
+                "curl.exe",
+                "-sS",
+                "-m",
+                "120",
+                "-X",
+                "POST",
+                URL,
+                "-H",
+                f"Authorization: Bearer {token}",
+                "-H",
+                "MCP-Protocol-Version: 2025-11-25",
+                "-H",
+                "Content-Type: application/json",
+                "--data-binary",
+                f"@{tmp}",
+            ],
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
     finally:
         os.unlink(tmp)
     data = json.loads(out)
@@ -88,21 +91,24 @@ def tool(token: str, name: str, arguments: dict):
 
 
 def upload_image(token: str, path: Path) -> str:
-    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
-    ext = path.suffix.lower()
     mime = {
         ".png": "image/png",
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
         ".webp": "image/webp",
-        ".pdf": "application/pdf",
-    }.get(ext, "application/octet-stream")
+    }.get(path.suffix.lower(), "application/octet-stream")
     out = tool(
         token,
         "upload_image",
         {
             "projectid": PROJECT_ID,
-            "images": [{"filename": path.name, "image_base64": b64, "mimetype": mime}],
+            "images": [
+                {
+                    "filename": path.name,
+                    "image_base64": base64.b64encode(path.read_bytes()).decode("ascii"),
+                    "mimetype": mime,
+                }
+            ],
         },
     )
 
@@ -128,28 +134,25 @@ def upload_image(token: str, path: Path) -> str:
     url = find_url(out)
     if url:
         return url
-    raise RuntimeError(f"upload_image: no CDN url in response for {path.name}: {out!r}")
+    raise RuntimeError(f"upload_image: no CDN url for {path.name}: {out!r}")
 
 
 def replace_js_array(html: str, var_name: str, items: list) -> str:
     pattern = rf"var {re.escape(var_name)} = \[[\s\S]*?\];"
     replacement = f"var {var_name} = {json.dumps(items, ensure_ascii=False, indent=2)};"
     if not re.search(pattern, html):
-        raise ValueError(f"{var_name} array not found")
+        raise ValueError(f"{var_name} array not found in HTML")
     return re.sub(pattern, replacement, html, count=1)
 
 
-HTML_EMBED_TPLID = 131  # catalogue cod T123, not tplid 123 (SoundCloud)
-
-
-def ensure_html_embed(token: str, page_id: int, html: str, label: str) -> int:
+def ensure_html_embed(token: str, page_id: int, html: str, label: str) -> None:
     recs = tool(token, "get_page_records", {"projectid": PROJECT_ID, "pageid": page_id})
     recordid: int | None = None
     stale: list[int] = []
     if isinstance(recs, list):
         for r in recs:
-            tpl = str(r.get("tplid"))
             rid = int(r["recordid"])
+            tpl = str(r.get("tplid"))
             if tpl == str(HTML_EMBED_TPLID):
                 recordid = rid
             elif tpl == "123":
@@ -160,7 +163,6 @@ def ensure_html_embed(token: str, page_id: int, html: str, label: str) -> int:
             "delete_record",
             {"projectid": PROJECT_ID, "pageid": page_id, "recordid": rid},
         )
-        print(f"removed wrong SoundCloud block {rid} on {label}")
     if recordid is None:
         add = tool(
             token,
@@ -168,7 +170,6 @@ def ensure_html_embed(token: str, page_id: int, html: str, label: str) -> int:
             {"projectid": PROJECT_ID, "pageid": page_id, "tplid": HTML_EMBED_TPLID},
         )
         recordid = int(add.get("recordid") or add.get("id"))
-        print(f"added Embed HTML (tpl {HTML_EMBED_TPLID}) on {label}: {recordid}")
     tool(
         token,
         "update_record",
@@ -187,9 +188,8 @@ def ensure_html_embed(token: str, page_id: int, html: str, label: str) -> int:
     )
     snippet = got.get("html", "") if isinstance(got, dict) else str(got)
     if "m7m-root" not in snippet and "m7v-root" not in snippet:
-        raise RuntimeError(f"HTML embed on {label} ({recordid}) does not contain expected marker")
-    print(f"updated HTML embed {recordid} on {label}")
-    return recordid
+        raise RuntimeError(f"HTML embed on {label} ({recordid}) missing expected marker")
+    print(f"updated {label} record {recordid}")
 
 
 def main() -> int:
@@ -206,24 +206,15 @@ def main() -> int:
         },
     )
 
-    pdf_overrides = load_pdf_url_overrides() or github_raw_pdf_urls()
+    pdf_urls = load_pdf_urls()
     urls: dict[str, dict[str, str]] = {}
     for item in MANIFEST["items"]:
         slug = item["slug"]
-        print(f"upload poster: {slug}")
-        urls[slug] = {"posterUrl": upload_image(token, MATERIALS / item["posterFile"])}
-        print(f"  {urls[slug]['posterUrl']}")
-        if slug in pdf_overrides:
-            urls[slug]["pdfUrl"] = pdf_overrides[slug]
-            print(f"pdf from pdf-urls.json: {urls[slug]['pdfUrl']}")
-            continue
-        print(f"upload pdf: {slug}")
-        try:
-            urls[slug]["pdfUrl"] = upload_image(token, MATERIALS / item["pdfFile"])
-            print(f"  {urls[slug]['pdfUrl']}")
-        except Exception as exc:
-            print(f"  pdf skip: {exc}")
-            urls[slug]["pdfUrl"] = ""
+        urls[slug] = {
+            "posterUrl": upload_image(token, MATERIALS / item["posterFile"]),
+            "pdfUrl": pdf_urls[slug],
+        }
+        print(f"{slug}: poster ok, pdf -> {urls[slug]['pdfUrl']}")
 
     m7m_items = [
         {
@@ -243,23 +234,7 @@ def main() -> int:
             if p.get("url") == "materials/viewer":
                 viewer_id = int(p["id"])
     if viewer_id is None:
-        created = tool(token, "add_blank_page", {"projectid": PROJECT_ID, "title": "Просмотр материала"})
-        if isinstance(created, int):
-            viewer_id = created
-        else:
-            viewer_id = int(created.get("pageid") or created.get("id"))
-        tool(
-            token,
-            "update_page_settings",
-            {
-                "projectid": PROJECT_ID,
-                "pageid": viewer_id,
-                "title": "Просмотр учебного материала",
-                "descr": "Чтение PDF онлайн",
-                "url": "materials/viewer",
-            },
-        )
-        print(f"created viewer page {viewer_id}")
+        raise SystemExit("viewer page materials/viewer not found in project")
 
     catalog_html = replace_js_array(
         (ROOT / "tilda" / "study-materials-catalog.html").read_text(encoding="utf-8"),
@@ -279,8 +254,8 @@ def main() -> int:
     ensure_html_embed(token, viewer_id, viewer_html, "viewer")
 
     for page_id in (CATALOG_PAGE_ID, viewer_id):
-        pub = tool(token, "publish_page", {"projectid": PROJECT_ID, "pageid": page_id})
-        print(f"publish {page_id}: {pub}")
+        tool(token, "publish_page", {"projectid": PROJECT_ID, "pageid": page_id})
+        print(f"published page {page_id}")
 
     print("DONE")
     return 0

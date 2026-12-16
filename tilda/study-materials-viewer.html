@@ -1,8 +1,5 @@
-<!-- ============================================================
-     Maestro7IT — Просмотр PDF учебных материалов (T123)
-     Страница: /materials/viewer (alias materials/viewer)
-     Сначала опубликуйте каталог study-materials-catalog.html
-     ============================================================ -->
+<!-- Maestro7IT — просмотр PDF (блок HTML-код, tplid 131).
+     Страница: /materials/viewer. Деплой: python scripts/tilda-deploy-materials.py -->
 
 <div id="m7v-root">
   <div class="m7v-toolbar">
@@ -54,17 +51,33 @@
 <script>
 (function () {
   var DEFAULT_ITEMS = [
-    { slug: 'python-pycharm', kind: 'Практическое руководство · 01', title: 'Установка Python и среды разработки PyCharm', pdfUrl: 'https://static.tildacdn.com/REPLACE/python-pycharm.pdf' },
-    { slug: 'mysql-workbench', kind: 'Практическое руководство · 02', title: 'MySQL Server и MySQL Workbench', pdfUrl: 'https://static.tildacdn.com/REPLACE/mysql-workbench.pdf' },
-    { slug: 'db-models', kind: 'Визуальный конспект · 03', title: 'Модели данных баз данных', pdfUrl: 'https://static.tildacdn.com/REPLACE/db-models.pdf' },
-    { slug: 'investment-projects', kind: 'Учебное пособие · 04', title: 'Оценка эффективности инвестиционных проектов', pdfUrl: 'https://static.tildacdn.com/REPLACE/investment-projects.pdf' },
-    { slug: 'team-management', kind: 'Практическое руководство · 05', title: 'Подход к управлению командой', pdfUrl: 'https://static.tildacdn.com/REPLACE/team-management.pdf' }
+    { slug: 'python-pycharm', kind: 'Практическое руководство · 01', title: 'Установка Python и среды разработки PyCharm', pdfUrl: 'https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main/tilda/materials/pdf/python-pycharm.pdf' },
+    { slug: 'mysql-workbench', kind: 'Практическое руководство · 02', title: 'MySQL Server и MySQL Workbench', pdfUrl: 'https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main/tilda/materials/pdf/mysql-workbench.pdf' },
+    { slug: 'db-models', kind: 'Визуальный конспект · 03', title: 'Модели данных баз данных', pdfUrl: 'https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main/tilda/materials/pdf/db-models.pdf' },
+    { slug: 'investment-projects', kind: 'Учебное пособие · 04', title: 'Оценка эффективности инвестиционных проектов', pdfUrl: 'https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main/tilda/materials/pdf/investment-projects.pdf' },
+    { slug: 'team-management', kind: 'Практическое руководство · 05', title: 'Подход к управлению командой', pdfUrl: 'https://raw.githubusercontent.com/QuadDarv1ne/maestria-lms/main/tilda/materials/pdf/team-management.pdf' }
   ];
 
-  var items = DEFAULT_ITEMS;
+  function validPdfUrl(url) {
+    return !!(url && String(url).trim() && String(url).indexOf('REPLACE') === -1);
+  }
+
+  var bySlug = {};
+  DEFAULT_ITEMS.forEach(function (d) { bySlug[d.slug] = d; });
+
+  var items = DEFAULT_ITEMS.slice();
   try {
-    var saved = localStorage.getItem('m7m_items_v1');
-    if (saved) items = JSON.parse(saved);
+    var saved = localStorage.getItem('m7m_items_v2');
+    if (saved) {
+      items = JSON.parse(saved).map(function (it) {
+        var pdf = (it.pdfUrl || '').trim();
+        if (!validPdfUrl(pdf) && bySlug[it.slug]) {
+          it.pdfUrl = bySlug[it.slug].pdfUrl;
+        }
+        return it;
+      });
+    }
+    localStorage.removeItem('m7m_items_v1');
   } catch (e) {}
 
   var slug = (location.hash || '').replace(/^#/, '');
@@ -75,7 +88,7 @@
 
   document.getElementById('m7vKind').textContent = item.kind || '';
   document.getElementById('m7vTitle').textContent = item.title || 'Учебный материал';
-  var pdf = (item.pdfUrl || '').trim();
+  var pdf = validPdfUrl(item.pdfUrl) ? String(item.pdfUrl).trim() : '';
   var dl = document.getElementById('m7vDl');
   var fb = document.getElementById('m7vFbLink');
   var frame = document.getElementById('m7vFrame');

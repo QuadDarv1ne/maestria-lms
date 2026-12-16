@@ -7,40 +7,35 @@
       "title": "Установка Python и среды разработки PyCharm",
       "kind": "Практическое руководство · 01",
       "posterFile": "posters/python-pycharm-poster.png",
-      "pdfFile": "pdf/python-pycharm.pdf",
-      "posterPdfFile": "posters/python-pycharm-poster.pdf"
+      "pdfFile": "pdf/python-pycharm.pdf"
     },
     {
       "slug": "mysql-workbench",
       "title": "MySQL Server и MySQL Workbench",
       "kind": "Практическое руководство · 02",
       "posterFile": "posters/mysql-workbench-poster.png",
-      "pdfFile": "pdf/mysql-workbench.pdf",
-      "posterPdfFile": "posters/mysql-workbench-poster.pdf"
+      "pdfFile": "pdf/mysql-workbench.pdf"
     },
     {
       "slug": "db-models",
       "title": "Модели данных баз данных",
       "kind": "Визуальный конспект · 03",
       "posterFile": "posters/db-models-poster.png",
-      "pdfFile": "pdf/db-models.pdf",
-      "posterPdfFile": "posters/db-models-poster.pdf"
+      "pdfFile": "pdf/db-models.pdf"
     },
     {
       "slug": "investment-projects",
       "title": "Оценка эффективности инвестиционных проектов",
       "kind": "Учебное пособие · 04",
       "posterFile": "posters/investment-projects-poster.png",
-      "pdfFile": "pdf/investment-projects.pdf",
-      "posterPdfFile": "posters/investment-projects-poster.pdf"
+      "pdfFile": "pdf/investment-projects.pdf"
     },
     {
       "slug": "team-management",
       "title": "Подход к управлению командой",
       "kind": "Практическое руководство · 05",
       "posterFile": "posters/team-management-poster.png",
-      "pdfFile": "pdf/team-management.pdf",
-      "posterPdfFile": "posters/team-management-poster.pdf"
+      "pdfFile": "pdf/team-management.pdf"
     }
   ]
 }
