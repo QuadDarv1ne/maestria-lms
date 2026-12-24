@@ -187,9 +187,9 @@ describe("POST /api/courses/[id]/assignments/[assignmentId]", () => {
   });
 
   it("does not enforce a clock when nothing anchors the attempt", async () => {
-    // Known gap, asserted so it does not silently change: without a previous
-    // submission or a Progress row there is no start time, so the first attempt
-    // is allowed through.
+    // A direct POST that never opened the lesson has no start time yet, so the
+    // request itself is the first attempt (and the clock for the next ones).
+    // Normal flow opens the lesson first, which creates the Progress anchor.
     mockDb.assignment.findFirst.mockResolvedValue({ ...baseAssignment, timeLimit: 30 });
 
     const res = await POST(submitRequest(), submitContext());

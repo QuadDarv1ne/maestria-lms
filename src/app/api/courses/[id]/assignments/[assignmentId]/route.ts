@@ -105,12 +105,12 @@ export async function POST(
 
     // The countdown used to live only in StepAssignment, so reloading the page
     // reset it and a direct POST had no clock at all. The server now measures
-    // from the earliest recorded activity — the first submission or the last
-    // access to the lesson — and refuses anything past the deadline.
-    //
-    // Known gap: a student who has never interacted has no anchor, so the first
-    // attempt is still unbounded. Closing that properly needs a "started" row
-    // (per user+assignment) rather than a new column on an existing table.
+    // from the earliest recorded activity — the first submission or the lesson
+    // Progress.lastAccessed, which GET /lessons/[lessonId] creates on the first
+    // view of a lesson that contains a timed assignment — and refuses anything
+    // past the deadline. Only a direct POST that never opened the lesson has no
+    // anchor yet; that request itself becomes the first attempt (and thus the
+    // clock for every following one).
     if (assignment.timeLimit && assignment.timeLimit > 0) {
       const [firstAttempt, lessonAccess] = await Promise.all([
         db.assignmentSubmission.findFirst({

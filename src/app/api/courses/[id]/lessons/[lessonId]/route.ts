@@ -98,9 +98,8 @@ export async function GET(
     let enrollmentStatus: string | null = null;
 
     const session = await getAuthSession();
-    if (session?.user) {
-      const userId = session.user.id;
-
+    const userId = session?.user?.id ?? null;
+    if (userId) {
       // Parallel: enrollment, progress, and completed lessons
       const [enrollmentResult, progressResult, completedProgress] = await Promise.all([
         db.enrollment.findUnique({
@@ -149,6 +148,23 @@ export async function GET(
         { error: "Запишитесь на курс для доступа к этому шагу" },
         { status: 403 }
       );
+    }
+
+    // The assignment timer (see assignments/[assignmentId]) anchors on the
+    // earliest activity — the first submission or Progress.lastAccessed. A
+    // student who had just opened the lesson had neither, so the first attempt
+    // was effectively unbounded. Opening a lesson that contains a timed
+    // assignment now records the start; an existing Progress row is left
+    // untouched so re-opening the page cannot push the deadline forward.
+    const hasTimedAssignment = lesson.assignments.some(
+      (a: { timeLimit: number | null }) => a.timeLimit !== null && a.timeLimit > 0,
+    );
+    if (userId && progressData === null && hasTimedAssignment) {
+      await db.progress.upsert({
+        where: { userId_lessonId: { userId, lessonId } },
+        create: { userId, lessonId, lastAccessed: new Date() },
+        update: {},
+      });
     }
 
     // ====== Вычисляем глобальный prev/next шаг через все модули ======
