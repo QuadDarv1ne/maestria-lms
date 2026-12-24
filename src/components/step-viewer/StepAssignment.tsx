@@ -21,14 +21,29 @@ export function StepAssignment({ step, locale, submittingAssignment, onSubmitAss
   const [answer, setAnswer] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const timeLimit = step.assignments?.[0]?.timeLimit && step.assignments[0].timeLimit > 0
-    ? step.assignments[0].timeLimit
+  const assignment = step.assignments?.[0];
+  const timeLimit = assignment?.timeLimit && assignment.timeLimit > 0
+    ? assignment.timeLimit
     : null;
+  const rawDeadlineMs = assignment?.deadline ? Date.parse(assignment.deadline) : null;
+  const deadlineMs =
+    rawDeadlineMs !== null && !Number.isNaN(rawDeadlineMs) ? rawDeadlineMs : null;
+  const hasDeadline = deadlineMs !== null;
 
-  const [timeLeft, setTimeLeft] = useState<number | null>(() =>
-    timeLimit && !step.completed ? timeLimit * 60 : null
-  );
-  const [timedOut, setTimedOut] = useState(false);
+  // The server anchors the clock on the earliest activity (first submission or
+  // the lesson's Progress.lastAccessed) and sends the resulting deadline, so
+  // the countdown survives a reload. Without a deadline (no activity recorded
+  // yet) fall back to the full limit, as before.
+  const [timeLeft, setTimeLeft] = useState<number | null>(() => {
+    if (!timeLimit || step.completed) return null;
+    if (deadlineMs !== null) return Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+    return timeLimit * 60;
+  });
+  // A page opened after the deadline is already expired: show it as such, but
+  // do not auto-submit an empty answer.
+  const initiallyExpired = timeLeft === 0 && timeLimit !== null && !step.completed;
+  const [timedOut, setTimedOut] = useState(initiallyExpired);
+  const expiredRef = useRef(initiallyExpired);
 
   const answerRef = useRef(answer);
   const submittedRef = useRef(submitted);
@@ -46,14 +61,13 @@ export function StepAssignment({ step, locale, submittingAssignment, onSubmitAss
       toast.error(t("course.step.writeAnswerFirst", locale));
       return;
     }
-    const assignment = step.assignments?.[0];
     if (!assignment) return;
     const result = await onSubmitAssignment(assignment.id, value);
     if (result) {
       setSubmitted(true);
       toast.success(t("course.step.answerSent", locale));
     }
-  }, [step, onSubmitAssignment, locale]);
+  }, [assignment, onSubmitAssignment, locale]);
 
   const handleSubmit = useCallback(() => {
     submitAnswer(answerRef.current);
@@ -64,21 +78,27 @@ export function StepAssignment({ step, locale, submittingAssignment, onSubmitAss
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
-        if (prev === null || prev <= 0) return 0;
-        if (prev === 1) {
-          clearInterval(timer);
-          setTimedOut(true);
-          if (!submittedRef.current) {
-            submitAnswer(answerRef.current);
-          }
-          return 0;
+        if (prev === null) return null;
+        if (deadlineMs !== null) {
+          return Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
         }
-        return prev - 1;
+        return prev > 0 ? prev - 1 : 0;
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLimit, step.completed, submitAnswer]);
+  }, [timeLimit, step.completed, hasDeadline, deadlineMs]);
+
+  // Auto-submit once when the countdown reaches zero, but never for a page
+  // opened after the deadline has already passed — there is nothing to send.
+  useEffect(() => {
+    if (!timeLimit || step.completed || timeLeft !== 0 || expiredRef.current) return;
+    expiredRef.current = true;
+    setTimedOut(true);
+    if (!submittedRef.current) {
+      submitAnswer(answerRef.current);
+    }
+  }, [timeLeft, timeLimit, step.completed, submitAnswer]);
 
   return (
     <div className="space-y-4 mb-6">

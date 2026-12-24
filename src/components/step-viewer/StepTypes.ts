@@ -39,6 +39,13 @@ export interface AssignmentData {
   points: number;
   maxAttempts?: number;
   timeLimit?: number | null;
+  /**
+   * Absolute deadline (ISO) for timed assignments, computed by the server from
+   * the earliest recorded activity. The countdown starts from here so a page
+   * reload does not reset it; null when the assignment has no timer or no
+   * activity has been recorded yet.
+   */
+  deadline?: string | null;
 }
 
 export interface ProgressData {

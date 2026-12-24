@@ -96,6 +96,7 @@ export async function GET(
     let progressData = null;
     let completedLessonIds: string[] = [];
     let enrollmentStatus: string | null = null;
+    let lessonLastAccessed: Date | null = null;
 
     const session = await getAuthSession();
     const userId = session?.user?.id ?? null;
@@ -133,6 +134,7 @@ export async function GET(
       isEnrolled = !!enrollmentResult && enrollmentResult.status === "active";
       enrollmentStatus = enrollmentResult?.status ?? null;
       progressData = progressResult;
+      lessonLastAccessed = progressResult?.lastAccessed ?? null;
       completedLessonIds = completedProgress.map((p: { lessonId: string }) => p.lessonId);
     }
 
@@ -156,15 +158,53 @@ export async function GET(
     // was effectively unbounded. Opening a lesson that contains a timed
     // assignment now records the start; an existing Progress row is left
     // untouched so re-opening the page cannot push the deadline forward.
-    const hasTimedAssignment = lesson.assignments.some(
+    const timedAssignments = lesson.assignments.filter(
       (a: { timeLimit: number | null }) => a.timeLimit !== null && a.timeLimit > 0,
     );
-    if (userId && progressData === null && hasTimedAssignment) {
+    if (userId && progressData === null && timedAssignments.length > 0) {
+      const startedAt = new Date();
       await db.progress.upsert({
         where: { userId_lessonId: { userId, lessonId } },
-        create: { userId, lessonId, lastAccessed: new Date() },
+        create: { userId, lessonId, lastAccessed: startedAt },
         update: {},
       });
+      lessonLastAccessed = startedAt;
+    }
+
+    // The same anchor the submit route enforces: the earliest of the first
+    // submission and Progress.lastAccessed, plus the assignment's time limit.
+    // Sending it to the browser keeps the countdown from restarting at the full
+    // limit after a reload (the server would refuse the answer anyway).
+    const assignmentDeadlines = new Map<string, string>();
+    if (userId && timedAssignments.length > 0) {
+      const firstSubmissions = await db.assignmentSubmission.findMany({
+        where: {
+          userId,
+          assignmentId: { in: timedAssignments.map((a: { id: string }) => a.id) },
+        },
+        orderBy: { submittedAt: "asc" },
+        select: { assignmentId: true, submittedAt: true },
+      });
+      const firstSubmissionByAssignment = new Map<string, Date>();
+      for (const sub of firstSubmissions) {
+        if (!firstSubmissionByAssignment.has(sub.assignmentId)) {
+          firstSubmissionByAssignment.set(sub.assignmentId, sub.submittedAt);
+        }
+      }
+      for (const assignment of timedAssignments) {
+        const limitMinutes = assignment.timeLimit;
+        if (!limitMinutes || limitMinutes <= 0) continue;
+        const anchors = [
+          firstSubmissionByAssignment.get(assignment.id),
+          lessonLastAccessed ?? undefined,
+        ].filter((d): d is Date => d instanceof Date);
+        if (anchors.length === 0) continue;
+        const startedAtMs = Math.min(...anchors.map((d) => d.getTime()));
+        assignmentDeadlines.set(
+          assignment.id,
+          new Date(startedAtMs + limitMinutes * 60_000).toISOString(),
+        );
+      }
     }
 
     // ====== Вычисляем глобальный prev/next шаг через все модули ======
@@ -205,6 +245,9 @@ export async function GET(
       // The key itself stays on the server. The flag only tells the quiz
       // whether more than one option can be right.
       multiple: assignment.type === "quiz" && isMultipleChoiceAnswer(correctAnswer),
+      // Absolute deadline (ISO) for timed assignments, so the countdown in the
+      // browser matches the clock the server enforces.
+      deadline: assignmentDeadlines.get(assignment.id) ?? null,
     }));
 
     return NextResponse.json({

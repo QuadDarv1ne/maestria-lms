@@ -17,6 +17,7 @@ const { mockDb, mockHandleApiError } = vi.hoisted(() => ({
     lesson: { findUnique: vi.fn() },
     enrollment: { findUnique: vi.fn() },
     progress: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn() },
+    assignmentSubmission: { findMany: vi.fn() },
     module: { findMany: vi.fn() },
   },
   mockHandleApiError: vi.fn(),
@@ -92,6 +93,20 @@ function baseLesson(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function timedEssay(id: string, timeLimit: number) {
+  return {
+    id,
+    title: "Задание",
+    description: "",
+    type: "essay",
+    points: 10,
+    options: null,
+    correctAnswer: null,
+    maxAttempts: 0,
+    timeLimit,
+  };
+}
+
 function getRequest() {
   return new NextRequest(`http://localhost/api/courses/${COURSE_ID}/lessons/${LESSON_ID}`);
 }
@@ -109,6 +124,7 @@ beforeEach(() => {
   mockDb.progress.findUnique.mockResolvedValue(null);
   mockDb.progress.findMany.mockResolvedValue([]);
   mockDb.progress.upsert.mockResolvedValue({});
+  mockDb.assignmentSubmission.findMany.mockResolvedValue([]);
   mockDb.module.findMany.mockResolvedValue([
     { id: "mod-1", lessons: [{ id: LESSON_ID }] },
   ]);
@@ -194,5 +210,62 @@ describe("GET /api/courses/[id]/lessons/[lessonId] — старт таймера
     const res = await GET(getRequest(), getContext());
     expect(res.status).toBe(403);
     expect(mockDb.progress.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/courses/[id]/lessons/[lessonId] — дедлайн задания", () => {
+  it("sends a deadline anchored on Progress.lastAccessed so a reload does not reset the countdown", async () => {
+    const lastAccessed = new Date(Date.now() - 10 * 60_000);
+    mockDb.lesson.findUnique.mockResolvedValue(baseLesson({ assignments: [timedEssay("a-1", 30)] }));
+    mockDb.progress.findUnique.mockResolvedValue({ id: "p-1", completed: false, lastAccessed });
+
+    const res = await GET(getRequest(), getContext());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.lesson.assignments[0].deadline).toBe(
+      new Date(lastAccessed.getTime() + 30 * 60_000).toISOString(),
+    );
+  });
+
+  it("anchors the deadline on the earlier of the first submission and Progress.lastAccessed", async () => {
+    const lastAccessed = new Date(Date.now() - 10 * 60_000);
+    const firstSubmittedAt = new Date(Date.now() - 40 * 60_000);
+    mockDb.lesson.findUnique.mockResolvedValue(baseLesson({ assignments: [timedEssay("a-1", 30)] }));
+    mockDb.progress.findUnique.mockResolvedValue({ id: "p-1", completed: false, lastAccessed });
+    mockDb.assignmentSubmission.findMany.mockResolvedValue([
+      { assignmentId: "a-1", submittedAt: firstSubmittedAt },
+    ]);
+
+    const res = await GET(getRequest(), getContext());
+    const body = await res.json();
+    expect(body.lesson.assignments[0].deadline).toBe(
+      new Date(firstSubmittedAt.getTime() + 30 * 60_000).toISOString(),
+    );
+  });
+
+  it("sets the deadline from the newly recorded start on the first open", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue(baseLesson({ assignments: [timedEssay("a-1", 30)] }));
+    const before = Date.now();
+    const res = await GET(getRequest(), getContext());
+    const body = await res.json();
+    const deadline = Date.parse(body.lesson.assignments[0].deadline);
+    expect(deadline).toBeGreaterThanOrEqual(before + 30 * 60_000);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 30 * 60_000);
+  });
+
+  it("sends no deadline for assignments without a time limit", async () => {
+    mockDb.lesson.findUnique.mockResolvedValue(
+      baseLesson({ assignments: [{ ...timedEssay("a-1", 30), timeLimit: null }] }),
+    );
+    mockDb.progress.findUnique.mockResolvedValue({
+      id: "p-1",
+      completed: false,
+      lastAccessed: new Date(),
+    });
+
+    const res = await GET(getRequest(), getContext());
+    const body = await res.json();
+    expect(body.lesson.assignments[0].deadline).toBeNull();
+    expect(mockDb.assignmentSubmission.findMany).not.toHaveBeenCalled();
   });
 });
