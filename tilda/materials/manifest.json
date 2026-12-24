@@ -36,6 +36,13 @@
       "kind": "Практическое руководство · 05",
       "posterFile": "posters/team-management-poster.png",
       "pdfFile": "pdf/team-management.pdf"
+    },
+    {
+      "slug": "services-drivers-backup",
+      "title": "Управление службами, установка драйверов, настройка архивации и резервного копирования",
+      "kind": "Практическое руководство · 06",
+      "posterFile": "posters/services-drivers-backup-poster.png",
+      "pdfFile": "pdf/services-drivers-backup.pdf"
     }
   ]
 }
