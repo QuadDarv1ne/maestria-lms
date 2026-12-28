@@ -43,6 +43,13 @@
       "kind": "Практическое руководство · 06",
       "posterFile": "posters/services-drivers-backup-poster.png",
       "pdfFile": "pdf/services-drivers-backup.pdf"
+    },
+    {
+      "slug": "kipling-marshak-sukhomlinsky",
+      "title": "Стихотворение Редьярда Киплинга в классическом переводе С. Я. Маршака, а также цитата Василия Сухомлинского",
+      "kind": "Литературная классика · 07",
+      "posterFile": "posters/kipling-marshak-sukhomlinsky-poster.png",
+      "pdfFile": "pdf/kipling-marshak-sukhomlinsky.pdf"
     }
   ]
 }
