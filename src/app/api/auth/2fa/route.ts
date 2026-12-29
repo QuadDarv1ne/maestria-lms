@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { invalidateJwtUserCache } from "@/lib/jwt-user-cache";
 import { z } from "zod";
-import { authenticator } from "otplib";
+import { verifySync } from "otplib";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import { handleApiError } from "@/lib/api-errors";
@@ -136,7 +136,7 @@ export async function PUT(request: NextRequest) {
 
     let isValid = false;
     try {
-      isValid = authenticator.verify({ token: code, secret: storedSecret });
+      isValid = verifySync({ token: code, secret: storedSecret }).valid;
     } catch {
       log.warn("Invalid 2FA token format during verification", { userId });
     }
@@ -206,7 +206,7 @@ export async function DELETE(request: NextRequest) {
     const { code } = validation.data;
     let isValid = false;
     try {
-      isValid = authenticator.verify({ token: code, secret: user.twoFactorSecret ?? "" });
+      isValid = verifySync({ token: code, secret: user.twoFactorSecret ?? "" }).valid;
     } catch {
       log.warn("Invalid 2FA token format during disable", { userId });
     }

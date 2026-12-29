@@ -1,7 +1,13 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
+import reactHooksPlugin from "eslint-plugin-react-hooks";
 
 const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
+  // ESLint 10 resolves a rule's plugin only within the same config object,
+  // so our react-hooks rule overrides must re-register the plugin here.
+  plugins: {
+    "react-hooks": reactHooksPlugin,
+  },
   rules: {
     // TypeScript rules
     "@typescript-eslint/no-explicit-any": "warn",
@@ -60,7 +66,9 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 }, {
   // patch-extract/ is the unpacked reference archive of the payments patch —
   // a read-only snapshot, not part of the build. Linting it only adds noise.
-  ignores: ["src/generated/**", "node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "eslint.config.mjs", "scripts/**", "prisma/seed.js", "prisma/seed.mjs", "check-db.js", "server-with-csp.js", "public/sw.js", "coverage/**", ".venv-stepik/**", "patch-extract/**"]
+  // .netlify/ contains a full project snapshot with a stale copy of this
+  // config (build artifact) — ESLint 10 would load it and fail on plugins.
+  ignores: ["src/generated/**", "node_modules/**", ".next/**", ".netlify/**", ".tmp-turso/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "eslint.config.mjs", "scripts/**", "prisma/seed.js", "prisma/seed.mjs", "check-db.js", "server-with-csp.js", "public/sw.js", "coverage/**", ".venv-stepik/**", "patch-extract/**"]
 }];
 
 export default eslintConfig;

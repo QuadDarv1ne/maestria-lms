@@ -33,7 +33,7 @@ vi.mock("@/lib/jwt-user-cache", () => ({
 }));
 
 vi.mock("otplib", () => ({
-  authenticator: { verify: (...args: unknown[]) => mockVerify(...args) },
+  verifySync: (...args: unknown[]) => mockVerify(...args),
 }));
 
 vi.mock("bcryptjs", () => ({
@@ -75,7 +75,7 @@ beforeEach(() => {
   } as never);
   vi.mocked(requireAuth).mockReturnValue(true);
   mockDb.user.update.mockResolvedValue({});
-  mockVerify.mockReturnValue(true);
+  mockVerify.mockReturnValue({ valid: true });
   mockCompare.mockResolvedValue(true);
   mockHandleApiError.mockReturnValue(
     new Response(JSON.stringify({ error: "internal" }), { status: 500 }),
@@ -114,7 +114,7 @@ describe("PUT /api/auth/2fa — enable", () => {
   });
 
   it("rejects a wrong code without writing anything", async () => {
-    mockVerify.mockReturnValue(false);
+    mockVerify.mockReturnValue({ valid: false });
 
     const res = await PUT(request("PUT", { code: CODE }));
     expect(res.status).toBe(400);
@@ -174,7 +174,7 @@ describe("DELETE /api/auth/2fa — disable", () => {
   });
 
   it("rejects a wrong code", async () => {
-    mockVerify.mockReturnValue(false);
+    mockVerify.mockReturnValue({ valid: false });
 
     const res = await DELETE(request("DELETE", { password: PASSWORD, code: CODE }));
     expect(res.status).toBe(400);

@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth/next";
 import type { JWT } from "next-auth/jwt";
 import type { Session } from "next-auth";
 import bcrypt from "bcryptjs";
-import { authenticator } from "otplib";
+import { verifySync } from "otplib";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { log } from "@/lib/logger";
@@ -101,7 +101,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         if (user.twoFactorEnabled && credentials.twoFactorCode) {
-          if (!user.twoFactorSecret || !authenticator.verify({ token: credentials.twoFactorCode, secret: user.twoFactorSecret })) {
+          if (!user.twoFactorSecret || !verifySync({ token: credentials.twoFactorCode, secret: user.twoFactorSecret }).valid) {
             throw new Error("Неверный код 2FA");
           }
         }
