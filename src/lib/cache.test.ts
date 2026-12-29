@@ -19,8 +19,18 @@ const mockRedis = {
   disconnect: vi.fn(),
 };
 
+// Named handle for the mocked default export. vitest 4's restoreAllMocks()
+// drops implementations set inline in vi.fn(impl), so the regression test
+// below has to re-establish it explicitly between tests. The implementation
+// must be a regular function (not an arrow): redis.ts calls `new Redis(...)`,
+// and only function/class implementations can be used as constructors.
+function RedisMockImpl() {
+  return mockRedis;
+}
+const RedisConstructorMock = vi.fn(RedisMockImpl);
+
 vi.mock("ioredis", () => ({
-  default: vi.fn(() => mockRedis),
+  default: RedisConstructorMock,
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -143,8 +153,13 @@ describe("Cache utilities", () => {
       vi.resetModules();
       mockRedis.pipeline.mockClear();
       // afterEach restoreAllMocks() wipes implementations of the shared mocks;
-      // re-establish the ones this test relies on.
+      // re-establish the ones this test relies on. Since vitest 4 a restored
+      // vi.fn() throws on call instead of returning undefined, so every method
+      // reached by this test needs an explicit implementation.
       mockRedis.connect.mockResolvedValue(undefined);
+      mockRedis.on.mockImplementation(() => undefined);
+      mockRedis.setex.mockResolvedValue(undefined);
+      RedisConstructorMock.mockImplementation(RedisMockImpl);
 
       const setPipeline = {
         sadd: vi.fn(),
