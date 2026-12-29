@@ -29,6 +29,7 @@
     "db:use:local": "node scripts/db-use.js local",
     "db:use:remote": "node scripts/db-use.js remote",
     "db:turso:migrate": "node scripts/turso-migrate.mjs",
+    "db:dual:status": "node scripts/dual-db-status.mjs",
     "db:info": "node scripts/db-setup.js info",
     "db:auto": "node scripts/db-setup.js auto",
     "vk:extract": "node scripts/extract-vk-articles.mjs",

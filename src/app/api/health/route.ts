@@ -9,6 +9,7 @@ import {
   resolvePrimaryDatabaseUrl,
   usesTursoConnection,
 } from "@/lib/database-connection";
+import { getDualDbConfig } from "@/lib/dual-db";
 import { isS3Available } from "@/lib/s3";
 
 export const runtime = "nodejs";
@@ -27,6 +28,11 @@ interface HealthCheckResult {
       providerSource: "url" | "env" | "default";
       urlConfigured: boolean;
       transport?: string;
+      dualMode?: {
+        enabled: boolean;
+        primary: string | null;
+        secondary: string | null;
+      };
     };
     cache: { status: string; responseTime: number };
     storage: { status: string; configured: boolean };
@@ -50,6 +56,7 @@ export async function GET() {
       url: connectionUrl,
       declared: process.env.DATABASE_PROVIDER,
     });
+    const dualDb = getDualDbConfig();
     const result: HealthCheckResult = {
       status: "healthy",
       timestamp: new Date().toISOString(),
@@ -64,6 +71,11 @@ export async function GET() {
           providerSource: providerInfo.source,
           urlConfigured: Boolean(connectionUrl),
           transport: usesTursoConnection() ? "turso" : providerInfo.provider,
+          dualMode: {
+            enabled: dualDb.syncEnabled,
+            primary: dualDb.syncEnabled ? dualDb.primary : null,
+            secondary: dualDb.syncEnabled ? dualDb.secondary : null,
+          },
         },
         cache: { status: "unknown", responseTime: 0 },
         storage: { status: "unknown", configured: isS3Available() },

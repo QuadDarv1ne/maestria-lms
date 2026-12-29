@@ -9,6 +9,7 @@ import {
   isLibsqlDatabaseUrl,
   resolvePrimaryDatabaseUrl,
 } from "@/lib/database-connection";
+import { ensureAutoSyncStarted } from "@/lib/db-sync-auto";
 import type { SqlDriverAdapterFactory } from "@prisma/driver-adapter-utils";
 import { types as nodeTypes } from "node:util";
 import path from "node:path";
@@ -221,6 +222,17 @@ async function getPrismaClient(): Promise<PrismaClient> {
   if (cached && !nodeTypes.isProxy(cached)) {
     prismaClient = cached;
     return prismaClient;
+  }
+
+  // First database touch in dual-db mode also starts the background
+  // PostgreSQL <-> Turso synchronisation loop (no-op unless both engines
+  // are configured; build/test processes never enable it).
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    try {
+      ensureAutoSyncStarted();
+    } catch {
+      /* configuration probing must never break client creation */
+    }
   }
 
   clientPromise ??= createPrismaClient().catch((error: unknown) => {
