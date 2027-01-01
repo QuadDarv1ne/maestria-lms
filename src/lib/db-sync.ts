@@ -178,6 +178,11 @@ const TABLES: SyncTable[] = [
     columns: ["id", "userId", "type", "title", "message", "read", "link", "createdAt"],
   },
   {
+    name: "AchievementAward",
+    versionColumn: "awardedAt",
+    columns: ["id", "userId", "achievementId", "awardedAt", "meta"],
+  },
+  {
     name: "Certificate",
     versionColumn: "issuedAt",
     columns: ["id", "userId", "courseId", "certificateNumber", "issuedAt"],

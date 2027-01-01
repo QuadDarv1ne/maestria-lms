@@ -3,6 +3,7 @@ import { db, Prisma } from "@/lib/db";
 import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
+import { checkAchievementsInBackground } from "@/lib/achievement-awards";
 import { dispatchEmail } from "@/lib/email-dispatch";
 import { enrollmentNotificationEmail } from "@/lib/emails";
 import { handleApiError } from "@/lib/api-errors";
@@ -473,6 +474,9 @@ export async function POST(
         message: `Вы записаны на курс "${course.title}"`,
         link: `/course/${resolvedCourseId}`,
       }).catch((err: unknown) => log.error("Failed to send enrollment notification", { error: err }));
+
+      // Achievements affected by a new enrollment (first-step, student, ...)
+      checkAchievementsInBackground(userId);
 
       // Notify the course teacher about the new student (push + email)
       if (course.teacherId && course.teacherId !== userId) {

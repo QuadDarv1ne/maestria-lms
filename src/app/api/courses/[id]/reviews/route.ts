@@ -3,6 +3,7 @@ import { db, Prisma } from "@/lib/db";
 import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
+import { checkAchievementsInBackground } from "@/lib/achievement-awards";
 import { handleApiError } from "@/lib/api-errors";
 import { log } from "@/lib/logger";
 import { parsePagination } from "@/lib/utils";
@@ -266,6 +267,12 @@ export async function POST(
           ),
         }).catch((err: unknown) => log.error("Failed to send review notification email", { error: err }));
       }
+    }
+
+    // Achievements affected by a new review (mentor) — reviews are user-scoped
+    // stats, the review author is the one whose achievements change.
+    if (!result.wasUpdated) {
+      checkAchievementsInBackground(userId);
     }
 
     return NextResponse.json(
