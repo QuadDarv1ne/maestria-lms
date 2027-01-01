@@ -136,7 +136,9 @@ export async function POST(
 
     const { content, parentId } = validation.data;
 
-    // Parent comment (if any) must belong to the same lesson
+    // Parent comment (if any) must belong to the same lesson. The author id is
+    // kept for the reply notification below (parent itself is block-scoped).
+    let parentAuthorId: string | null = null;
     if (parentId) {
       const parent = await db.lessonComment.findUnique({
         where: { id: parentId },
@@ -154,6 +156,7 @@ export async function POST(
           { status: 400 },
         );
       }
+      parentAuthorId = parent.userId;
     }
 
     const comment = await db.lessonComment.create({
@@ -181,6 +184,23 @@ export async function POST(
           link: `/course/${access.data.courseId}/lesson/${access.data.lessonId}`,
         }).catch((err: unknown) =>
           log.error("Failed to send comment notification", { error: err }),
+        );
+      }
+    } else if (parentAuthorId) {
+      // Reply: notify the parent comment's author (fire-and-forget)
+      if (parentAuthorId !== userId) {
+        const course = await db.course.findUnique({
+          where: { id: access.data.courseId },
+          select: { title: true },
+        });
+        createNotification({
+          userId: parentAuthorId,
+          type: "comment",
+          title: "Ответ на комментарий",
+          message: `${session.user.name || "Кто-то"} ответил на ваш комментарий в курсе "${course?.title ?? ""}"`,
+          link: `/course/${access.data.courseId}/lesson/${access.data.lessonId}`,
+        }).catch((err: unknown) =>
+          log.error("Failed to send reply notification", { error: err }),
         );
       }
     }
