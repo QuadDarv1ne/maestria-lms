@@ -117,6 +117,34 @@ can drop columns on a database other environments share. Use migrations there
 (`node scripts/prisma-auto.js migrate deploy`); pass `--allow-remote` only when
 you deliberately want to force the schema.
 
+## Dual-database mode (PostgreSQL + Turso)
+
+The app can run PostgreSQL (`DATABASE_URL`) and Turso/libSQL
+(`TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`) side by side as sync peers:
+
+- Prisma still opens **one** engine — the normal precedence applies
+  (`TURSO_DATABASE_URL` wins over `DATABASE_URL`);
+- rows are reconciled between the two by `updatedAt` (bidirectional,
+  last-writer-wins). Deletes are **never** propagated;
+- a background loop starts on the first database touch in dual-db mode
+  (`DUAL_DB_SYNC_INTERVAL_SECONDS`, default 300, min 60;
+  `DUAL_DB_SYNC_DISABLED=true` turns it off entirely);
+- sync is only active when the pair is one PostgreSQL + one Turso URL —
+  two PostgreSQL URLs are ignored.
+
+Management:
+
+```bash
+npm run db:dual:status          # config + reachability probe of both engines
+```
+
+- `GET /api/admin/db-sync` — status, engine reachability, last automatic run
+- `POST /api/admin/db-sync` — manual sync pass (admin session required)
+- `GET /api/health` — `services.database.dualMode` shows whether sync is on
+
+A local `DATABASE_URL` pointing at SQLite (`file:…`) does **not** participate:
+the sync pair is strictly postgres ↔ turso.
+
 ## Database Comparison
 
 | Feature | SQLite | PostgreSQL | MySQL |

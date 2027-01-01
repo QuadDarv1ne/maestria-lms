@@ -102,19 +102,6 @@
       "name": "Мои курсы",
       "short_name": "Моё",
       "description": "Продолжить обучение",
-      "url": "/my-courses?source=pwa_shortcut",
-      "icons": [
-        {
-          "src": "/icons/icon-96x96.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Профиль",
-      "short_name": "Профиль",
-      "description": "Мой профиль и настройки",
       "url": "/profile?source=pwa_shortcut",
       "icons": [
         {
@@ -125,10 +112,23 @@
       ]
     },
     {
-      "name": "Избранное",
-      "short_name": "Избранное",
-      "description": "Сохранённые курсы",
-      "url": "/favorites?source=pwa_shortcut",
+      "name": "Уведомления",
+      "short_name": "Уведомления",
+      "description": "Новые уведомления и объявления",
+      "url": "/notifications?source=pwa_shortcut",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Достижения",
+      "short_name": "Достижения",
+      "description": "Бейджи и прогресс обучения",
+      "url": "/achievements?source=pwa_shortcut",
       "icons": [
         {
           "src": "/icons/icon-96x96.png",

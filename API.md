@@ -1171,6 +1171,51 @@ Clear all server cache (Redis + memory).
 
 ---
 
+### GET `/api/admin/db-sync`
+
+Dual-database status: which engines are configured (PostgreSQL via `DATABASE_URL`, Turso via `TURSO_DATABASE_URL`), whether sync is enabled, per-engine reachability probe, the synced table registry and the last automatic background run. Requires an admin session. Rate limit: 4 requests/min.
+
+**Response:**
+```json
+{
+  "mode": "dual",
+  "primary": "turso",
+  "secondary": "postgres",
+  "engines": {
+    "postgres": { "configured": true },
+    "turso": { "configured": true }
+  },
+  "status": {
+    "postgres": { "reachable": true },
+    "turso": { "reachable": true }
+  },
+  "syncTables": [{ "name": "User", "versionColumn": "updatedAt" }],
+  "lastAutoRun": null,
+  "inFlight": false
+}
+```
+
+When only one engine is configured, `mode` is `"single"` and `status` is `null`.
+
+### POST `/api/admin/db-sync`
+
+Run one bidirectional PostgreSQL ↔ Turso sync pass. Rows are reconciled by `updatedAt` (last-writer-wins); deletes are never propagated. Requires an admin session.
+
+**Request (both fields optional):**
+```json
+{
+  "tables": ["User", "Course"],
+  "rowsPerBatch": 500
+}
+```
+
+- `tables` — limit the pass to specific tables (admin rerun after a partial failure). Unknown table names return `400` with the list of known tables.
+- `rowsPerBatch` — integer 1–5000.
+
+**Responses:** `200` — all tables synced; `207` — partial failure (per-table errors in the body); `400` — dual-db mode not configured or unknown table; `409` — a sync run is already in progress.
+
+---
+
 ## 🏥 Health & Metrics
 
 ### GET `/api/health`
@@ -1186,7 +1231,19 @@ Comprehensive health check with service diagnostics.
   "uptime": "72h 15m 30s",
   "environment": "production",
   "services": {
-    "database": { "status": "healthy", "responseTime": 5, "provider": "postgresql" },
+    "database": {
+      "status": "healthy",
+      "responseTime": 5,
+      "provider": "postgresql",
+      "providerSource": "url",
+      "urlConfigured": true,
+      "transport": "postgresql",
+      "dualMode": {
+        "enabled": false,
+        "primary": null,
+        "secondary": null
+      }
+    },
     "cache": { "status": "healthy", "responseTime": 2 },
     "storage": { "status": "configured", "configured": true },
     "email": { "status": "configured", "configured": true }
@@ -1198,6 +1255,8 @@ Comprehensive health check with service diagnostics.
   }
 }
 ```
+
+**Database fields:** `providerSource` — where the provider came from (`url` = inferred from `DATABASE_URL`, `env` = `DATABASE_PROVIDER`, `default`); `urlConfigured` — whether a connection URL is set at all; `transport` — `turso` when the libSQL adapter is in use; `dualMode.enabled` — PostgreSQL ↔ Turso sync is configured (see `GET /api/admin/db-sync`).
 
 **Status values:** `healthy` — all services OK, `degraded` — non-critical service down (e.g., Redis), `unhealthy` — critical service down (e.g., database)
 

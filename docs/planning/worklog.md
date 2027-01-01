@@ -1,4 +1,33 @@
-# Maestria LMS тАФ Worklog
+# Maestria LMS — Worklog
+
+---
+
+Task ID: 37
+Agent: Main Agent
+Task: Документация dual-db, явная зависимость pg, исправление PWA-шорткатов
+
+Work Log:
+- MOTIVATION: dual-db фича (commit 1610453) вошла без записи в CHANGELOG и без упоминания в API.md/DATABASE.md; `pg` импортировался в `db-sync.ts` и `dual-db-status.mjs` как транзитивная зависимость `@prisma/adapter-pg`; шорткаты manifest.json вели на несуществующие маршруты
+- DOCS: API.md — секции `GET/POST /api/admin/db-sync` (параметры `tables`/`rowsPerBatch`, коды 200/207/400/409, лимит 4/мин) + актуализирован пример `/api/health` (добавлены `providerSource`, `urlConfigured`, `transport`, `dualMode` — пример давно расходился с реальным ответом); DATABASE.md — раздел «Dual-database mode (PostgreSQL + Turso)» (приоритет движков, last-writer-wins по updatedAt, удаления не распространяются, `DUAL_DB_SYNC_INTERVAL_SECONDS`/`DUAL_DB_SYNC_DISABLED`, `npm run db:dual:status`); CHANGELOG.md — запись в [Unreleased]
+- DEPS: `pg@^8.23.1` в dependencies и `@types/pg@^8.23.1` в devDependencies — рантайм-импорт `await import("pg")` в `db-sync.ts` больше не зависит от того, что `@prisma/adapter-pg` когда-нибудь не сменит зависимости; npm audit — 0 уязвимостей
+- BUG (PWA): шорткаты `public/manifest.json` вели на `/my-courses` и `/favorites` — таких маршрутов в приложении нет (404 из PWA-меню). «Мои курсы» и «Закладки» — это вкладки `/profile` (deep-link на вкладку не поддержан, `Tabs defaultValue="enrollments"`). Шорткаты заменены на существующие страницы: `/catalog`, `/profile` («Мои курсы»), `/notifications`, `/achievements`
+- ПРОВЕРЕНО: typecheck чисто, eslint 0/0, полный vitest — 1556 тестов (113 файлов) зелёные
+
+---
+
+Task ID: 36
+Agent: Main Agent
+Task: Двойная БД PostgreSQL ↔ Turso с двусторонней синхронизацией (commit 1610453)
+
+Work Log:
+- MOTIVATION: проект исторически живёт на двух движках — Turso (libSQL) на Amvera/Netlify и PostgreSQL как целевая продакшен-БД; миграция между ними вручную — это дамп/восстановление с окном простоя и риском рассинхрона. Нужен был режим, где оба движка работают пирами и данные сверяются автоматически
+- DESIGN: Prisma по-прежнему открывает ОДИН движок (обычный приоритет: `TURSO_DATABASE_URL` побеждает `DATABASE_URL`); второй — пир для синхронизации. Синхронизация включена только для пары postgres+turso: два postgres-URL игнорируются (это работа managed-репликации), локальный SQLite (`file:…`) в пару не участвует
+- LIB: `src/lib/dual-db.ts` — разрешение конфигурации из env (детект по схеме URL, без нового алфавита провайдеров); `src/lib/db-sync.ts` — реестр `SYNC_TABLES` (колонки сверяются с `prisma/turso/schema.sqlite.sql` тестом), upsert по `updatedAt` (last-writer-wins), **удаления никогда не распространяются** (иначе отмена записи на одном движке стирала бы курс на другом); presence-only таблицы (Account и т.п.) — `ON CONFLICT DO NOTHING`; сырые клиенты (pg / @libsql/client), не Prisma
+- AUTO-ЦИКЛ: `src/lib/db-sync-auto.ts` — стартует от первого обращения к БД в dual-db режиме (`db.ts` вызывает `ensureAutoSyncStarted()`, обёрнутый в try/catch и пропускаемый при `NEXT_PHASE=phase-production-build`); интервал `DUAL_DB_SYNC_INTERVAL_SECONDS` (default 300, min 60), `DUAL_DB_SYNC_DISABLED=true` выключает; цикл не запускается параллельно сам с собой, `timer.unref()` не держит процесс
+- API: `POST/GET /api/admin/db-sync` — ручной прогон (опционально `tables`, `rowsPerBatch` 1–5000) и статус с пробой достижимости обоих движков и последним авто-прогоном; только админ, rate limit 4/мин, in-flight флаг (409 при пересечении); `/api/health` — секция `services.database.dualMode`
+- SCRIPT: `scripts/dual-db-status.mjs` + `npm run db:dual:status` — конфиг движков (URL маскируются) + probe `SELECT 1` на обоих; jiti с alias `@/` (как в vitest.config.ts)
+- TEST: `dual-db.test.ts` — разрешение конфигурации; `db-sync.test.ts` — реестр покрывает всю схему кроме Session/VerificationToken, колонки совпадают со схемой; `db-sync-roundtrip.test.ts` — форма SQL (parameterised turso / `$n` postgres / DO NOTHING) + round-trip через in-process libSQL (last-writer-wins, без дублей)
+- ПРОВЕРЕНО: typecheck, lint 0/0 (3 warning'а no-non-null-assertion в новых тестах исправлены до коммита), 1556 тестов, build, check:i18n — зелёные; ветки main/vercel/netlify синхронизированы (1610453 на origin + amvera)
 
 ---
 
