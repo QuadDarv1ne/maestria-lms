@@ -7,6 +7,7 @@ import { handleApiError } from "@/lib/api-errors";
 import { validateParams, idOrSlugSchema } from "@/lib/request-validation";
 import { CERTIFICATE_PREFIX } from "@/lib/constants";
 import { computeLessonScore } from "@/lib/lesson-score";
+import { checkAchievementsInBackground } from "@/lib/achievement-awards";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -395,6 +396,10 @@ export async function PATCH(
         });
       }
     }
+
+    // Achievements affected by progress changes (start, halfway, finish-line,
+    // coder, ...) — fire-and-forget after the enrollment update settles.
+    checkAchievementsInBackground(userId);
 
     return NextResponse.json({
       progress: {

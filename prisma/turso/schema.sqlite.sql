@@ -295,6 +295,16 @@ CREATE TABLE "PushSubscription" (
 );
 
 -- CreateTable
+CREATE TABLE "AchievementAward" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "achievementId" TEXT NOT NULL,
+    "awardedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "meta" TEXT,
+    CONSTRAINT "AchievementAward_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
 CREATE TABLE "Certificate" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "userId" TEXT NOT NULL,
@@ -599,6 +609,12 @@ CREATE UNIQUE INDEX "PushSubscription_endpoint_key" ON "PushSubscription"("endpo
 
 -- CreateIndex
 CREATE INDEX "PushSubscription_userId_idx" ON "PushSubscription"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AchievementAward_userId_achievementId_key" ON "AchievementAward"("userId", "achievementId");
+
+-- CreateIndex
+CREATE INDEX "AchievementAward_achievementId_idx" ON "AchievementAward"("achievementId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Certificate_certificateNumber_key" ON "Certificate"("certificateNumber");
