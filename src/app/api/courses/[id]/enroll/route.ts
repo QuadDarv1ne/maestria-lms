@@ -474,8 +474,18 @@ export async function POST(
         link: `/course/${resolvedCourseId}`,
       }).catch((err: unknown) => log.error("Failed to send enrollment notification", { error: err }));
 
-      // Notify the course teacher about the new student (email only if configured)
-      if (course.teacherId) {
+      // Notify the course teacher about the new student (push + email)
+      if (course.teacherId && course.teacherId !== userId) {
+        createNotification({
+          userId: course.teacherId,
+          type: "enrollment",
+          title: "Новая запись на курс",
+          message: `${session.user.name || "Студент"} записался на курс "${course.title}"`,
+          link: `/teacher/courses/${resolvedCourseId}`,
+        }).catch((err: unknown) =>
+          log.error("Failed to send teacher enrollment notification", { error: err }),
+        );
+
         try {
           const teacher = await db.user.findUnique({
             where: { id: course.teacherId },
