@@ -181,8 +181,30 @@ describe("POST /api/courses/[id]/enroll", () => {
     const body = await res.json();
     expect(body.enrollment).toEqual({ id: "enroll-1", status: "active" });
     expect(mockTx.enrollment.create).toHaveBeenCalledTimes(1);
-    expect(mockCreateNotification).toHaveBeenCalledTimes(1);
+    // Student + teacher notifications
+    expect(mockCreateNotification).toHaveBeenCalledTimes(2);
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "user-1", type: "enrollment" }),
+    );
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "teacher-1", type: "enrollment" }),
+    );
     expect(mockTx.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("does not notify the teacher when the teacher enrols in their own course", async () => {
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: { id: "teacher-1", name: "Учитель" },
+    } as never);
+    mockTx.enrollment.create.mockResolvedValue({ id: "enroll-1", status: "active" });
+
+    const res = await POST(enrollRequest(), enrollContext());
+    expect(res.status).toBe(201);
+    // Only the self-enrollment notification, no teacher notification
+    expect(mockCreateNotification).toHaveBeenCalledTimes(1);
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "teacher-1", type: "enrollment" }),
+    );
   });
 
   it("creates a pending payment instead of enrolling for a paid course", async () => {
