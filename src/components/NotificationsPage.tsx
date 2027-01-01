@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PushNotificationsToggle } from "@/components/PushNotificationsToggle";
 import {
   BookOpen,
   Award,
@@ -172,6 +173,8 @@ export function NotificationsPage() {
           </div>
         </div>
 
+        <PushNotificationsToggle />
+
         <Card className="border-0 shadow-sm">
           <CardContent className="p-12 text-center">
             <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -217,6 +220,9 @@ export function NotificationsPage() {
           </Button>
         )}
       </div>
+
+      {/* Push notifications toggle (renders nothing when unsupported) */}
+      <PushNotificationsToggle />
 
       {/* Notifications List */}
       <div className="space-y-3">

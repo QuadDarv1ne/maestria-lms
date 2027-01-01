@@ -2,6 +2,25 @@
 
 ---
 
+Task ID: 38
+Agent: Main Agent
+Task: Web Push backend (VAPID) — браузерные пуш-уведомления
+
+Work Log:
+- MOTIVATION: в worklog (Task 33, NEXT) значилось: `/api/push/subscribe` отсутствует, `syncEnrollments`/`syncProgress` в sw.js — мёртвые заглушки, клиент подписку не запрашивает. Push-обработчик в sw.js уже был (показывает уведомление по data.title/body/url), но серверной части не существовало вовсе
+- MODEL: `PushSubscription` (id, userId, endpoint @unique, p256dh, auth, userAgent?, createdAt, updatedAt). Endpoint уникален: повторная подписка того же устройства (ключи ротируются браузером) обновляет строку на месте, а не плодит дубли, которые дублировали бы доставку. Каскад с User: стёртый аккаунт не оставляет push-эндпоинтов. Миграции: PG `20261229000000_push_subscriptions` + turso `migrations/0001_push_subscriptions.sql` + таблица в `schema.sqlite.sql` (для свежих БД)
+- TURSO-MIGRATE (важный нюанс): базовая схема применяется один раз (`0_init_sqlite_schema`) и больше не перепроверяется — новые таблицы для уже развёрнутых БД не доехали бы. Скрипт расширен инкрементальными миграциями: `prisma/turso/migrations/*.sql` применяются по имени, каждая отслеживается в `_prisma_migrations`, DDL идемпотентен (IF NOT EXISTS) — для свежих БД файл 0001 является no-op
+- LIB: `src/lib/web-push.ts` — конфиг из `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (все три или ничего; генерация `npx web-push generate-vapid-keys`); `saveSubscription` (upsert по endpoint, userAgent обрезается до 300); `removeSubscription` (только свои строки); `sendPushToUser` — рассылка во все подписки, 404/410 → удаление строки, прочие сбои → log.warn и продолжение (одно мёртвое устройство не должно блокировать остальные); TTL 86400; `sendPushToUserAsync` — fire-and-forget для горячих путей; `setVapidDetails` применяется один раз на набор ключей (fingerprint-кэш)
+- INTEGRATION: `createNotification()` после SSE-рассылки вызывает `sendPushToUserAsync` — создание уведомления не может упасть из-за доставки; без VAPID-конфига или без подписок — no-op
+- API: `GET /api/push/vapid-public-key` (публичный — ключ публичен by design; 503 без конфигурации, клиент по этому ответу скрывает тумблер); `POST/DELETE /api/push/subscribe` (сессия обязательна, лимит 20/мин, zod-валидация endpoint как URL; DELETE идемпотентен — удаление неизвестного эндпоинта тоже 200, цель клиента «это устройство не получает пуши» достигнута в любом случае)
+- CLIENT: `usePushNotifications` (стейт-машина loading/unsupported/unconfigured/denied/ready; ленивый fetch публичного ключа с кэшем на сессию; urlBase64ToUint8Array для applicationServerKey; TS-нюанс: `Uint8Array<ArrayBuffer>` — DOM-тип subscribe требует ArrayBuffer, а не ArrayBufferLike) + карточка-тумблер `PushNotificationsToggle` на странице «Уведомления» (обе ветки рендера: пустое состояние и список; при denied — disabled с пояснением, что настройка в браузере)
+- SYNC: `PushSubscription` добавлен в `EXCLUDED_TABLES` dual-db синхронизации — репликация подписок дублировала бы доставку (оба движка шлют в один эндпоинт) и воскрешала отписанные устройства (удаления не распространяются)
+- I18N: 3 ключа `notifications.push.*` в ru/en/zh (вставлены с сохранением CRLF)
+- TEST: `web-push.test.ts` (16) — конфиг (все/частично/пробельные), upsert+обрезка UA, рассылка со счётчиком, чистка 404/410, терпимость к 500, изоляция сбоя, однократный setVapidDetails, no-op async; `push-subscribe-route.test.ts` (13) — 401/503/400/201/идемпотентный DELETE/публичный ключ
+- DOCS: API.md (секция Web Push), .env.example (VAPID-блок), CHANGELOG
+
+---
+
 Task ID: 37
 Agent: Main Agent
 Task: Документация dual-db, явная зависимость pg, исправление PWA-шорткатов

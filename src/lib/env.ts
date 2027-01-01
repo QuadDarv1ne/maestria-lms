@@ -68,6 +68,22 @@ export const env = {
     return cached("emailQueueSecret", () => process.env.EMAIL_QUEUE_SECRET);
   },
 
+  // ─── Web Push (VAPID) ───
+  // All three must be set for browser push to work; generate the key pair
+  // with `npx web-push generate-vapid-keys`.
+  get vapidPublicKey(): string | undefined {
+    return cached("vapidPublicKey", () => process.env.VAPID_PUBLIC_KEY);
+  },
+
+  get vapidPrivateKey(): string | undefined {
+    return cached("vapidPrivateKey", () => process.env.VAPID_PRIVATE_KEY);
+  },
+
+  /** Contact for push services (mailto: or https:). Required by VAPID. */
+  get vapidSubject(): string | undefined {
+    return cached("vapidSubject", () => process.env.VAPID_SUBJECT);
+  },
+
   get redisUrl(): string | undefined {
     return cached("redisUrl", () => process.env.REDIS_URL);
   },

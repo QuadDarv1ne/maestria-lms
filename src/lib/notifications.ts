@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { pushNotification } from "@/lib/sse";
+import { sendPushToUserAsync } from "@/lib/web-push";
 
 export type NotificationType = "enrollment" | "completion" | "achievement" | "review" | "payment" | "comment" | "system";
 
@@ -30,6 +31,16 @@ export async function createNotification(input: CreateNotificationInput) {
     read: notification.read,
     createdAt: notification.createdAt.getTime(),
     link: notification.link ?? undefined,
+  });
+
+  // Web Push for devices with an active subscription. Fire-and-forget and a
+  // no-op when VAPID is not configured or the user has no subscriptions —
+  // notification creation must never fail because push delivery did.
+  sendPushToUserAsync(input.userId, {
+    title: input.title,
+    body: input.message,
+    url: input.link,
+    tag: notification.id,
   });
 
   return notification;

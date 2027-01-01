@@ -226,9 +226,11 @@ const TABLES: SyncTable[] = [
 /**
  * Volatile tables excluded from sync: Session and VerificationToken are
  * single-use auth handshakes that must not be replayed across stores, and
- * propagating them would resurrect revoked sign-ins.
+ * propagating them would resurrect revoked sign-ins. PushSubscription holds
+ * per-device push endpoints — replicating them would deliver the same
+ * notification twice (once per engine) and resurrect unsubscribed devices.
  */
-export const EXCLUDED_TABLES = new Set(["Session", "VerificationToken"]);
+export const EXCLUDED_TABLES = new Set(["Session", "VerificationToken", "PushSubscription"]);
 
 /** Tables eligible for synchronisation, in foreign-key-safe order. */
 export const SYNC_TABLES: readonly SyncTable[] = TABLES.filter(

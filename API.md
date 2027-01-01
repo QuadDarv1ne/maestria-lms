@@ -1216,6 +1216,50 @@ Run one bidirectional PostgreSQL ↔ Turso sync pass. Rows are reconciled by `up
 
 ---
 
+## 🔔 Web Push
+
+Browser push notifications (VAPID). The whole feature is opt-in by server
+configuration: without `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` +
+`VAPID_SUBJECT` the endpoints answer `503` and the client hides the toggle.
+Generate the key pair once with `npx web-push generate-vapid-keys`.
+
+### GET `/api/push/vapid-public-key`
+
+The VAPID public key (public by design — the browser needs it to subscribe).
+Unauthenticated. `503` when push is not configured.
+
+### POST `/api/push/subscribe`
+
+Store or refresh the caller's device subscription. Requires a session.
+Rate limit: 20 requests/min.
+
+**Request:**
+```json
+{
+  "endpoint": "https://push.example/abc",
+  "keys": { "p256dh": "...", "auth": "..." },
+  "userAgent": "Mozilla/5.0 ..."
+}
+```
+
+Keyed by `endpoint`: the same device re-subscribing (keys rotate) updates in
+place. `201` on success, `400` on invalid payload, `503` when unconfigured.
+
+### DELETE `/api/push/subscribe`
+
+Remove the caller's device subscription. Requires a session.
+**Request:** `{ "endpoint": "https://push.example/abc" }`
+
+Idempotent: removing an unknown endpoint still answers `200` — the client's
+goal ("this device must not receive pushes") is achieved either way.
+
+Delivery: every `createNotification()` also fires a web push to all of the
+user's subscriptions (fire-and-forget; the in-app feed and SSE channel are
+unaffected). Endpoints the push service rejects as gone (`404`/`410`) are
+pruned automatically.
+
+---
+
 ## 🏥 Health & Metrics
 
 ### GET `/api/health`
