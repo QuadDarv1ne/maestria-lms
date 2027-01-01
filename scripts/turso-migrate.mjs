@@ -105,8 +105,9 @@ async function applyStatements(statements) {
         console.log(`[turso-migrate] ${Math.min(i + CHUNK_SIZE, statements.length)}/${statements.length} statements applied`)
       } catch (err) {
         const msg = String(err?.message ?? err)
-        // SQLITE_INPUT_ERROR = real SQL problem, retrying will not help
-        if (msg.includes('SQL_INPUT_ERROR') || attempt === MAX_ATTEMPTS) throw err
+        // SQL_INPUT_ERROR / SQL_PARSE_ERROR = real SQL problem, retrying will
+        // not help (parse errors once cost 5 retries × build minutes)
+        if (msg.includes('SQL_INPUT_ERROR') || msg.includes('SQL_PARSE_ERROR') || attempt === MAX_ATTEMPTS) throw err
         console.log(`[turso-migrate] chunk failed (${msg.slice(0, 60)}), retry ${attempt}/${MAX_ATTEMPTS}`)
         await new Promise((r) => setTimeout(r, 1000 * attempt))
       }
@@ -115,12 +116,15 @@ async function applyStatements(statements) {
 }
 
 // Make DDL idempotent so a re-run (or a partial earlier application) never
-// dies on "table already exists".
+// dies on "table already exists". Statements that already carry IF NOT
+// EXISTS (hand-written incremental migrations) are left untouched — adding a
+// second one produces invalid SQL ("CREATE TABLE IF NOT EXISTS IF NOT
+// EXISTS ...").
 function toIdempotentDdl(sql) {
   return sql
-    .replace(/^CREATE TABLE /gm, 'CREATE TABLE IF NOT EXISTS ')
-    .replace(/^CREATE UNIQUE INDEX /gm, 'CREATE UNIQUE INDEX IF NOT EXISTS ')
-    .replace(/^CREATE INDEX /gm, 'CREATE INDEX IF NOT EXISTS ')
+    .replace(/^CREATE TABLE (?!IF NOT EXISTS)/gm, 'CREATE TABLE IF NOT EXISTS ')
+    .replace(/^CREATE UNIQUE INDEX (?!IF NOT EXISTS)/gm, 'CREATE UNIQUE INDEX IF NOT EXISTS ')
+    .replace(/^CREATE INDEX (?!IF NOT EXISTS)/gm, 'CREATE INDEX IF NOT EXISTS ')
 }
 
 // Incremental migrations: prisma/turso/migrations/*.sql applied in name order
