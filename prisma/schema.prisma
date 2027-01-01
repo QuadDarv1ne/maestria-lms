@@ -48,6 +48,7 @@ model User {
   lessonComments LessonComment[]
   lessonAttachments LessonAttachment[]
   pushSubscriptions PushSubscription[]
+  achievementAwards AchievementAward[]
 
   @@index([role])
   @@index([isActive])
@@ -445,6 +446,23 @@ model PushSubscription {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Gamification: achievements are computed on the fly from progress stats, but
+// an award row records that the user has already been notified about earning
+// one — `@@unique([userId, achievementId])` makes awarding idempotent, so a
+// re-check never sends a duplicate push.
+model AchievementAward {
+  id            String   @id @default(uuid())
+  userId        String
+  achievementId String // stable id from src/data/achievements.ts, e.g. "first-step"
+  awardedAt     DateTime @default(now())
+  meta          String? // optional JSON snapshot of the check data at award time
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([achievementId])
 }
 
 model Certificate {

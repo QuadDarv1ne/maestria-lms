@@ -4,6 +4,7 @@ import { getAuthSession, requireAuth, authErrorResponse } from "@/lib/auth";
 import { z } from "zod";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
+import { checkAchievementsInBackground } from "@/lib/achievement-awards";
 import { handleApiError } from "@/lib/api-errors";
 import { log } from "@/lib/logger";
 import { CERTIFICATE_PREFIX } from "@/lib/constants";
@@ -485,6 +486,9 @@ export async function POST(
           }).catch((err: unknown) => log.error("Failed to send certificate email", { error: err }));
         }
       }
+      // Achievements affected by lesson progress (start, bright-mind, ...)
+      // and course completion (finish-line, marathoner, completionist).
+      checkAchievementsInBackground(userId);
     }
 
     return NextResponse.json(
