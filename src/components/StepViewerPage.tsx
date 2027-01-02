@@ -139,6 +139,11 @@ export function StepViewerPage({
             router.push(`/course/${courseId}/lesson/${nextStepIdRef.current}`);
           }, 1200);
         }
+      } else {
+        // The server rejects with 403 (not enrolled / access revoked) or 404
+        // (lesson removed). Without this branch the click did nothing at all.
+        const error = await res.json().catch(() => null);
+        toast.error(apiErrorMessage(error, locale, "course.step.errorProgress"));
       }
     } catch (e: unknown) {
       log.error("Failed to complete step", { courseId, lessonId, stepId: step?.id, error: e instanceof Error ? e.message : String(e) });
