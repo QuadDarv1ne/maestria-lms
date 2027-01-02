@@ -45,7 +45,10 @@ const config = {
     incremental: false,
     noEmit: true,
   },
-  include: files,
+  // next-env.d.ts подключает типы Next (и их реэкспорт node-типов, откуда
+  // берётся `process`). Без него импортировавшие `next/*` staged-файлы
+  // тянут src/lib/env.ts, где `process` неизвестен — ложные TS2591.
+  include: ["next-env.d.ts", ...files],
 };
 
 writeFileSync(tempConfigPath, JSON.stringify(config, null, 2));
